@@ -1,0 +1,6 @@
+{
+  "name": "K&M Fashion",
+  "description": "Nền tảng thời trang thiết kế cao cấp K&M Fashion với cửa hàng trực tuyến, bộ sưu tập Lookbook, trợ lý Stylist AI và cổng quản trị Atelier.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

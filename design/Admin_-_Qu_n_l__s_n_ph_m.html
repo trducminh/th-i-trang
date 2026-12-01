@@ -1,0 +1,726 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"error-container":"#ffdad6","error":"#ba1a1a","background":"#f7faf8","tertiary-container":"#685128","primary":"#154539","surface-tint":"#396759","on-surface-variant":"#404945","on-error-container":"#93000a","surface-bright":"#f7faf8","surface-container":"#ecefec","outline":"#717975","on-primary-fixed":"#002019","on-primary-fixed-variant":"#204f42","surface-container-highest":"#e0e3e1","secondary":"#755940","surface-container-lowest":"#ffffff","on-secondary":"#ffffff","inverse-on-surface":"#eef1ef","on-tertiary-fixed":"#271900","secondary-fixed-dim":"#e5bfa1","on-secondary-fixed":"#2b1704","secondary-container":"#fdd5b6","primary-fixed-dim":"#a0d1c0","on-tertiary-container":"#e5c592","secondary-fixed":"#ffdcc1","tertiary-fixed":"#ffdea9","on-tertiary-fixed-variant":"#59431b","surface-container-high":"#e6e9e7","surface":"#f7faf8","inverse-primary":"#a0d1c0","primary-fixed":"#bceddc","on-surface":"#181c1b","surface-variant":"#e0e3e1","primary-container":"#2f5d50","on-primary":"#ffffff","tertiary":"#4f3a13","tertiary-fixed-dim":"#e2c28f","surface-dim":"#d8dbd9","outline-variant":"#c0c8c4","on-secondary-container":"#785b42","inverse-surface":"#2d3130","on-secondary-fixed-variant":"#5c412a","on-primary-container":"#a3d4c3","on-tertiary":"#ffffff","on-error":"#ffffff","surface-container-low":"#f1f4f2","on-background":"#181c1b"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"gutter-mobile":"0.75rem","space-xs":"0.25rem","margin":"2rem","space-md":"1rem","gutter":"1.5rem","margin-desktop":"3.5rem","space-xl":"2.5rem","space-lg":"1.5rem","gutter-desktop":"2rem","space-sm":"0.5rem","margin-mobile":"1rem"},"fontFamily":{"body-lg":["Be Vietnam Pro"],"label-sm":["Be Vietnam Pro"],"label-md":["Be Vietnam Pro"],"display-mobile":["Be Vietnam Pro"],"headline-sm":["Be Vietnam Pro"],"headline-lg-mobile":["Be Vietnam Pro"],"headline-lg":["Be Vietnam Pro"],"caption":["Be Vietnam Pro"],"headline-md":["Be Vietnam Pro"],"display":["Be Vietnam Pro"],"title-md":["Be Vietnam Pro"],"body-md":["Be Vietnam Pro"],"body-sm":["Be Vietnam Pro"]},"fontSize":{"body-lg":["16px",{"lineHeight":"26px","letterSpacing":"0em","fontWeight":"400"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.08em","fontWeight":"600"}],"label-md":["13px",{"lineHeight":"18px","letterSpacing":"0.03em","fontWeight":"500"}],"display-mobile":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"400"}],"headline-sm":["20px",{"lineHeight":"28px","letterSpacing":"0em","fontWeight":"500"}],"headline-lg-mobile":["26px",{"lineHeight":"34px","letterSpacing":"-0.01em","fontWeight":"400"}],"headline-lg":["36px",{"lineHeight":"44px","letterSpacing":"-0.02em","fontWeight":"300"}],"caption":["10px",{"lineHeight":"14px","letterSpacing":"0.1em","fontWeight":"500"}],"headline-md":["24px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"400"}],"display":["48px",{"lineHeight":"56px","letterSpacing":"-0.03em","fontWeight":"300"}],"title-md":["16px",{"lineHeight":"24px","letterSpacing":"0.01em","fontWeight":"500"}],"body-md":["14px",{"lineHeight":"22px","letterSpacing":"0.01em","fontWeight":"400"}],"body-sm":["12px",{"lineHeight":"18px","letterSpacing":"0.015em","fontWeight":"400"}]}}}}</script></head><body class="bg-background font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-primary text-on-primary z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col"><div class="h-16 px-space-lg flex items-center gap-space-sm bg-primary border-b border-outline-variant/20"><div class="w-9 h-9 rounded-lg bg-surface-container-lowest/10 flex items-center justify-center text-on-primary"><span class="material-symbols-outlined text-[20px]">content_cut</span></div><div class="flex flex-col"><span class="font-label-sm text-label-sm tracking-wider uppercase text-on-primary font-bold">K&amp;M FASHION</span><span class="font-caption text-caption text-on-primary-container tracking-widest uppercase">ADMIN PORTAL</span></div></div><div class="px-space-md py-space-sm"><span class="font-caption text-caption uppercase tracking-wider text-on-primary-container px-space-sm">Quản trị hệ thống</span></div><nav class="flex flex-col gap-space-xs px-space-md" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-lg"><a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-primary/80 hover:bg-surface-container-lowest/10 hover:text-on-primary transition-all rounded-lg font-label-md text-label-md" data-path="tong-quan" href="#"><span class="material-symbols-outlined text-[20px]">dashboard</span><span>Tổng quan</span></a><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-space-sm transition-all bg-primary-container text-on-primary-container font-semibold rounded-lg" data-path="quan-ly-san-pham" href="#"><span class="material-symbols-outlined text-[20px]">inventory_2</span><span>Quản lý sản phẩm</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-primary/80 hover:bg-surface-container-lowest/10 hover:text-on-primary transition-all rounded-lg font-label-md text-label-md" data-path="them-san-pham" href="#"><span class="material-symbols-outlined text-[20px]">add_circle</span><span>Thêm sản phẩm</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-primary/80 hover:bg-surface-container-lowest/10 hover:text-on-primary transition-all rounded-lg font-label-md text-label-md" data-path="tai-khoan-admin" href="#"><span class="material-symbols-outlined text-[20px]">manage_accounts</span><span>Tài khoản admin</span></a></nav></div><div class="p-space-md flex flex-col gap-space-xs border-t border-outline-variant/20"><a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-primary/80 hover:bg-surface-container-lowest/10 hover:text-on-primary transition-all rounded-lg font-label-md text-label-md" data-path="ve-trang-ban-hang" href="#"><span class="material-symbols-outlined text-[20px]">storefront</span><span>Về trang bán hàng</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-primary/80 hover:bg-surface-container-lowest/10 hover:text-on-primary transition-all rounded-lg font-label-md text-label-md" data-path="dang-xuat" href="#"><span class="material-symbols-outlined text-[20px]">logout</span><span>Đăng xuất</span></a></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl z-40 flex items-center justify-between px-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm"><span class="material-symbols-outlined text-[16px]">home</span><span>/</span><span class="font-label-md text-label-md text-on-surface font-medium">Atelier Portal</span></div><div class="hidden md:flex items-center bg-surface-container-low px-space-md py-space-xs rounded-lg w-72 gap-space-xs"><span class="material-symbols-outlined text-on-surface-variant text-[18px]">search</span><input class="bg-transparent border-none outline-none font-body-sm text-body-sm text-on-surface placeholder:text-outline w-full" placeholder="Tìm đơn hàng, mẫu thiết kế..." type="text"></div></div><div class="flex items-center gap-space-md"><button class="relative p-space-xs rounded-full hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-error"></span></button><div class="relative flex items-center gap-space-sm pl-space-sm border-l border-outline-variant/30 cursor-pointer"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="hidden sm:flex flex-col text-left"><span class="font-label-md text-label-md text-on-surface font-medium">Minh Hoàng</span><span class="font-caption text-caption text-on-surface-variant">Super Admin</span></div><span class="material-symbols-outlined text-on-surface-variant text-[18px]">expand_more</span></div></div></header><main class="w-full pt-16 bg-background px-space-lg min-h-screen"><div class="flex flex-col w-full pb-space-xl">
+<!-- Header Title & Metadata Breadcrumbs -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-sm mb-space-lg">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs font-caption text-caption text-on-surface-variant uppercase tracking-widest">
+<span>Kho Atelier</span>
+<span>•</span>
+<span class="text-primary font-semibold">Bộ sưu tập 2025</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface font-semibold tracking-tight mt-0.5">
+        Quản lý sản phẩm thời trang
+      </h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+        Quản trị danh mục trang phục Haute Couture &amp; Ready-to-wear, điều phối tồn kho và kiểm soát giá niêm yết.
+      </p>
+</div>
+<!-- Right Header Stats Summary Pill -->
+<div class="flex items-center gap-space-sm bg-surface-container-low p-space-xs rounded-xl self-start md:self-auto">
+<div class="flex items-center gap-space-xs px-space-sm py-1 bg-surface-container-lowest rounded-lg shadow-sm">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Tổng: <strong class="font-bold text-primary">128 SKU</strong></span>
+</div>
+<div class="flex items-center gap-space-xs px-space-sm py-1 bg-surface-container-lowest rounded-lg shadow-sm">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Hết hàng: <strong class="font-bold text-error">4 mã</strong></span>
+</div>
+</div>
+</div>
+<!-- 1. Bộ lọc Ant Design v5 Card Style -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm mb-space-md">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+<!-- Search & Filters -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-space-sm flex-1">
+<!-- Ant Design Input.Search -->
+<div class="relative flex items-center">
+<input class="w-full h-10 pl-9 pr-8 bg-surface-container-low rounded-lg text-on-surface font-body-sm text-body-sm placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary transition-all" id="searchInput" placeholder="Tìm áo blazer, đầm lụa, SKU..." type="text">
+<span class="material-symbols-outlined absolute left-2.5 text-[18px] text-on-surface-variant pointer-events-none">search</span>
+<button class="absolute right-2.5 text-on-surface-variant hover:text-on-surface text-[14px]">
+<span class="material-symbols-outlined text-[16px]">tune</span>
+</button>
+</div>
+<!-- Category Select -->
+<div class="relative">
+<select class="w-full h-10 pl-3 pr-8 bg-surface-container-low rounded-lg text-on-surface font-body-sm text-body-sm appearance-none focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer transition-all">
+<option value="">Tất cả danh mục (6)</option>
+<option value="ao-blazer">Áo sơ mi &amp; Blazer</option>
+<option value="quan-tay">Quần tây may đo</option>
+<option value="vay-dam">Váy &amp; Đầm lụa</option>
+<option value="trang-suc">Trang sức thủ công</option>
+<option value="phu-kien">Kính mắt &amp; Túi xách</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-2.5 text-[18px] text-on-surface-variant pointer-events-none">expand_more</span>
+</div>
+<!-- Status Select -->
+<div class="relative">
+<select class="w-full h-10 pl-3 pr-8 bg-surface-container-low rounded-lg text-on-surface font-body-sm text-body-sm appearance-none focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer transition-all">
+<option value="">Tất cả trạng thái</option>
+<option value="active">Đang bán trên sàn</option>
+<option value="out_of_stock">Cảnh báo: Hết hàng</option>
+<option value="draft">Tạm ẩn nội bộ</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-2.5 text-[18px] text-on-surface-variant pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Action Buttons (Right) -->
+<div class="flex items-center gap-space-xs sm:gap-space-sm flex-wrap self-end lg:self-center">
+<!-- Export Button -->
+<button class="h-10 px-space-md rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container-high transition-colors flex items-center gap-1.5 font-label-md text-label-md font-medium">
+<span class="material-symbols-outlined text-[18px]">file_download</span>
+<span>Xuất danh sách</span>
+</button>
+<!-- Primary Add Product Button -->
+<a class="h-10 px-space-md rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-all flex items-center gap-1.5 font-label-md text-label-md font-medium shadow-sm" href="#them-san-pham">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Thêm sản phẩm mới</span>
+</a>
+</div>
+</div>
+</div>
+<!-- 2. Thanh thông báo thao tác hàng loạt (Batch Action Alert) -->
+<div class="transition-all duration-300 mb-space-md" id="batchActionBar">
+<div class="bg-primary/10 rounded-xl px-space-md py- space-sm py-2.5 flex flex-wrap items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">
+          Đã chọn <strong class="text-primary font-bold" id="selectedCount">3</strong> trên 24 sản phẩm trong danh sách
+        </span>
+</div>
+<div class="flex items-center gap-space-xs">
+<!-- Batch Update Status -->
+<button class="px-space-sm py-1 bg-surface-container-lowest hover:bg-surface-container rounded-lg text-on-surface font-label-sm text-label-sm flex items-center gap-1 transition-colors shadow-xs">
+<span class="material-symbols-outlined text-[16px] text-primary">swap_horiz</span>
+<span>Cập nhật trạng thái</span>
+</button>
+<!-- Popconfirm: Delete Selected -->
+<button class="px-space-sm py-1 bg-error/10 hover:bg-error/20 text-error rounded-lg font-label-sm text-label-sm flex items-center gap-1 transition-colors" onclick="confirmBatchDelete()">
+<span class="material-symbols-outlined text-[16px]">delete_sweep</span>
+<span>Xóa các mục đã chọn</span>
+</button>
+<!-- Deselect Button -->
+<button class="px-space-sm py-1 text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm ml-1 underline underline-offset-4" onclick="clearAllSelections()">
+          Bỏ chọn
+        </button>
+</div>
+</div>
+</div>
+<!-- 3. Bảng Dữ liệu Sản phẩm (Ant Design v5 Table) -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<!-- Ant Design Table Head -->
+<thead>
+<tr class="bg-surface-container-low text-on-surface font-label-sm text-label-sm uppercase tracking-wider select-none">
+<th class="py-3 px-4 w-12 text-center">
+<input checked="" class="w-4 h-4 rounded text-primary focus:ring-0 accent-primary cursor-pointer" id="checkAll" onchange="toggleCheckAll(this)" type="checkbox">
+</th>
+<th class="py-3 px-4 font-semibold min-w-[280px]">Sản phẩm &amp; Mã SKU</th>
+<th class="py-3 px-4 font-semibold min-w-[140px]">Danh mục</th>
+<th class="py-3 px-4 font-semibold text-right min-w-[150px] cursor-pointer group">
+<div class="flex items-center justify-end gap-1">
+<span>Giá bán niêm yết</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant group-hover:text-primary transition-colors">swap_vert</span>
+</div>
+</th>
+<th class="py-3 px-4 font-semibold min-w-[160px] cursor-pointer group">
+<div class="flex items-center gap-1">
+<span>Kho tồn</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant group-hover:text-primary transition-colors">unfold_more</span>
+</div>
+</th>
+<th class="py-3 px-4 font-semibold text-center min-w-[120px]">Nhãn Atelier</th>
+<th class="py-3 px-4 font-semibold text-center min-w-[130px]">Trạng thái</th>
+<th class="py-3 px-4 font-semibold text-right min-w-[120px]">Thao tác</th>
+</tr>
+</thead>
+<!-- Ant Design Table Body -->
+<tbody class="divide-y divide-surface-container font-body-sm text-body-sm text-on-surface">
+<!-- Row 1 (Selected) -->
+<tr class="bg-primary/5 hover:bg-primary/10 transition-colors group" id="row-1">
+<td class="py-3 px-4 text-center">
+<input checked="" class="row-checkbox w-4 h-4 rounded text-primary accent-primary cursor-pointer" onchange="updateRowState(this, 'row-1')" type="checkbox">
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-space-sm">
+<img class="w-12 h-12 rounded-lg object-cover bg-surface-container shrink-0 shadow-xs" data-alt="Editorial fashion photography of a luxurious tailored linen blazer in dark forest green, draped smoothly on an alabaster mannequin in a minimalist high-end Parisian studio, soft museum lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD-0uVzba56heJXUsfGbcSOdl6Liy5oOCee_3lBazzBPrEtuAwo-4FmCQHZxcVGgWsBZ8e5VbOYTFuKXXBOvIx-4YrLQXvsSbwjHD85-mzhNumpfNhEWymoqXgh7ztm4IFByqe3_4pXc__ZvAMekpOoZYw-abpug_YWYPvYLsJysoRFS3OgrQ4sPDheK3IImD02O2LnSM4UUZTIdEUq82QF4cyufJtpG86k21Ed5X65JcdNVtgnKQiOxQ">
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface font-medium truncate group-hover:text-primary transition-colors">
+                    Áo Blazer Linen Cắt Ráp Thủ Công
+                  </span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="px-1.5 py-0.2 bg-surface-container font-caption text-caption uppercase tracking-wider rounded text-on-surface-variant">SKU: BLZ-HN-01</span>
+<span class="text-outline text-[11px]">• Vải thô Pháp</span>
+</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-label-sm font-medium bg-surface-container text-on-surface-variant">
+                Áo sơ mi &amp; Blazer
+              </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex flex-col items-end">
+<span class="font-semibold text-on-surface">1.850.000 ₫</span>
+<span class="line-through text-outline font-caption text-caption">2.250.000 ₫</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between items-center font-caption text-caption">
+<span class="text-on-surface font-medium">42 chiếc</span>
+<span class="text-on-surface-variant">Ổn định</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 72%;"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-fixed-dim/40 text-primary uppercase tracking-wider">
+                MỚI
+              </span>
+</td>
+<td class="py-3 px-4 text-center">
+<!-- Ant Design Switch Style -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+<span class="ml-2 font-caption text-caption text-primary font-medium">Đang bán</span>
+</label>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" onclick="openEditModal('Áo Blazer Linen Cắt Ráp Thủ Công', 'BLZ-HN-01', '1850000', '42')" title="Chỉnh sửa nhanh">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-error hover:bg-error-container/30 rounded-lg transition-colors" onclick="confirmSingleDelete('Áo Blazer Linen Cắt Ráp Thủ Công')" title="Xóa">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 (Selected) -->
+<tr class="bg-primary/5 hover:bg-primary/10 transition-colors group" id="row-2">
+<td class="py-3 px-4 text-center">
+<input checked="" class="row-checkbox w-4 h-4 rounded text-primary accent-primary cursor-pointer" onchange="updateRowState(this, 'row-2')" type="checkbox">
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-space-sm">
+<img class="w-12 h-12 rounded-lg object-cover bg-surface-container shrink-0 shadow-xs" data-alt="Rich editorial photograph of a champagne colored pure silk bias-cut evening gown with delicate draping against warm alabaster architectural columns, atmospheric soft light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBRj4LEUvHwI0taENepTI20_fYrcoNUcbqOhAEg7A61geejBCEPHv9BnXQP5ilFzFsnqplQaFVc1adIAM3Rm1NLlHSJh6H8A-wIEYIkpjDlksD8iuEQma9ab7wi4MS_FEpHmkhTYuI8TuJstLNq4IRzxJd1taU4Wf5ShtNV_wh_Qaa1bvHgt-i3RdGpj0NrvPJy_aQPF1xDBIGliW34n8gVdyhtF4JdxCatS99HR1ssziDtqzAay_vKPw">
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface font-medium truncate group-hover:text-primary transition-colors">
+                    Đầm Lụa Hà Đông Dáng Rủ Dài
+                  </span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="px-1.5 py-0.2 bg-surface-container font-caption text-caption uppercase tracking-wider rounded text-on-surface-variant">SKU: DR-SILK-09</span>
+<span class="text-outline text-[11px]">• Lụa 100% tơ tằm</span>
+</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-label-sm font-medium bg-surface-container text-on-surface-variant">
+                Váy &amp; Đầm lụa
+              </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex flex-col items-end">
+<span class="font-semibold text-on-surface">3.200.000 ₫</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between items-center font-caption text-caption">
+<span class="text-on-surface font-medium">15 chiếc</span>
+<span class="text-secondary font-medium">Ít hàng</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 25%;"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-secondary-fixed/50 text-secondary uppercase tracking-wider">
+                BÁN CHẠY
+              </span>
+</td>
+<td class="py-3 px-4 text-center">
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+<span class="ml-2 font-caption text-caption text-primary font-medium">Đang bán</span>
+</label>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" onclick="openEditModal('Đầm Lụa Hà Đông Dáng Rủ Dài', 'DR-SILK-09', '3200000', '15')">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-error hover:bg-error-container/30 rounded-lg transition-colors" onclick="confirmSingleDelete('Đầm Lụa Hà Đông Dáng Rủ Dài')">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 (Selected) -->
+<tr class="bg-primary/5 hover:bg-primary/10 transition-colors group" id="row-3">
+<td class="py-3 px-4 text-center">
+<input checked="" class="row-checkbox w-4 h-4 rounded text-primary accent-primary cursor-pointer" onchange="updateRowState(this, 'row-3')" type="checkbox">
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-space-sm">
+<img class="w-12 h-12 rounded-lg object-cover bg-surface-container shrink-0 shadow-xs" data-alt="Still life close up photograph of high waisted bespoke wool trousers in warm beige wool fabric, sharp center crease, horn buttons, premium artisan tailoring." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNHFtvUQtQkjQBgu0m_xlfjc6yKCcg15hUOl74SNiR0ikj6p9oBEvb7OaUG_Ho_bkrkAsTvDn9SiXUETOogpwWxBdr0hwgrend67wFeCdk-5n2GHa19ttY-LGiwh3SLUldxvoqw4oq3U2-Hir8KCLLFeUmbVGUIoXpo26bj0TsXPgTatCw0vKYILftxm-941yRJn6LzpRjqjqFgJPcYEaMhV08sB97qC1jVl2RJRZjEgJbWECRAZkMmw">
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface font-medium truncate group-hover:text-primary transition-colors">
+                    Quần Tây Pleated May Đo Cao Cấp
+                  </span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="px-1.5 py-0.2 bg-surface-container font-caption text-caption uppercase tracking-wider rounded text-on-surface-variant">SKU: TR-WOOL-03</span>
+<span class="text-outline text-[11px]">• Dạ len Ý</span>
+</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-label-sm font-medium bg-surface-container text-on-surface-variant">
+                Quần tây may đo
+              </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex flex-col items-end">
+<span class="font-semibold text-on-surface">1.450.000 ₫</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between items-center font-caption text-caption">
+<span class="text-error font-semibold">0 chiếc</span>
+<span class="text-error">Cháy hàng</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-error rounded-full" style="width: 0%;"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-container-high text-on-surface-variant uppercase tracking-wider">
+                TIÊU CHUẨN
+              </span>
+</td>
+<td class="py-3 px-4 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-medium bg-error/10 text-error">
+                Hết hàng
+              </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" onclick="openEditModal('Quần Tây Pleated May Đo Cao Cấp', 'TR-WOOL-03', '1450000', '0')">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-error hover:bg-error-container/30 rounded-lg transition-colors" onclick="confirmSingleDelete('Quần Tây Pleated May Đo Cao Cấp')">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low transition-colors group" id="row-4">
+<td class="py-3 px-4 text-center">
+<input class="row-checkbox w-4 h-4 rounded text-primary accent-primary cursor-pointer" onchange="updateRowState(this, 'row-4')" type="checkbox">
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-space-sm">
+<img class="w-12 h-12 rounded-lg object-cover bg-surface-container shrink-0 shadow-xs" data-alt="Editorial product shot of an ivory organic mulberry silk button-up shirt with mother of pearl buttons, perfectly ironed on pale grey backdrop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDn4LdzhiAiKCoXOozS8wLTtMr97E93gpuQIO0Q8-ATLSL9VJW5HNljMl1NsDig7I0LiuKUj7V9xzTRgVI2OSzlpzv0FfXMbDrqV7rMVjdcgVxyrocua0WZfnDm2L6nQXYzI4kihpIsRy5-QA2nALsPckzre_m1sFZlUiFliD0TOKNNsdYpoT3C6J_35kCIzO4QLvjU3-oFYIjWrmxEZi_us7qf8E7QXKaVinG9Uc1dlrO0tgboUZ5E7g">
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface font-medium truncate group-hover:text-primary transition-colors">
+                    Sơ Mi Lụa Cổ Vát Thủ Công
+                  </span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="px-1.5 py-0.2 bg-surface-container font-caption text-caption uppercase tracking-wider rounded text-on-surface-variant">SKU: SH-IVORY-11</span>
+<span class="text-outline text-[11px]">• Cúc vỏ ốc tự nhiên</span>
+</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-label-sm font-medium bg-surface-container text-on-surface-variant">
+                Áo sơ mi &amp; Blazer
+              </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex flex-col items-end">
+<span class="font-semibold text-on-surface">1.250.000 ₫</span>
+<span class="line-through text-outline font-caption text-caption">1.490.000 ₫</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between items-center font-caption text-caption">
+<span class="text-on-surface font-medium">88 chiếc</span>
+<span class="text-primary font-medium">Dồi dào</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 88%;"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-secondary-fixed/50 text-secondary uppercase tracking-wider">
+                BÁN CHẠY
+              </span>
+</td>
+<td class="py-3 px-4 text-center">
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+<span class="ml-2 font-caption text-caption text-primary font-medium">Đang bán</span>
+</label>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" onclick="openEditModal('Sơ Mi Lụa Cổ Vát Thủ Công', 'SH-IVORY-11', '1250000', '88')">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-error hover:bg-error-container/30 rounded-lg transition-colors" onclick="confirmSingleDelete('Sơ Mi Lụa Cổ Vát Thủ Công')">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low transition-colors group" id="row-5">
+<td class="py-3 px-4 text-center">
+<input class="row-checkbox w-4 h-4 rounded text-primary accent-primary cursor-pointer" onchange="updateRowState(this, 'row-5')" type="checkbox">
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-space-sm">
+<img class="w-12 h-12 rounded-lg object-cover bg-surface-container shrink-0 shadow-xs" data-alt="Artisanal leather handbag in deep emerald green structured box silhouette, gold brushed metal hardware, resting on clean limestone pedestal." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwtCl8xC_IIICw3j3Po3zykE1IJDClhptbG7NVN9gmrF4_jNB5Nu2OslX4vUgeD605RpF5b-IPsrhbZwzvrZaFaidc-z2zVCCpq7M2qf2W5IqkN_7u48eSFoCb6wkCY9lLxA8wrUaYoLCNdun52-ncDn1NUn9wOmKE-7m5Dx1Xd-iuAHR9P4mC-Z1_1S-sICjHb1UHQtOUgxfOJxkfBGt26q2sRV-emXH-dQq3embE8kTD8IdTrjTXSQ">
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface font-medium truncate group-hover:text-primary transition-colors">
+                    Túi Hộp Mini Da Bò Ý Thủ Công
+                  </span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="px-1.5 py-0.2 bg-surface-container font-caption text-caption uppercase tracking-wider rounded text-on-surface-variant">SKU: BG-MINI-02</span>
+<span class="text-outline text-[11px]">• Khóa đồng xước</span>
+</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-label-sm font-medium bg-surface-container text-on-surface-variant">
+                Kính mắt &amp; Túi xách
+              </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex flex-col items-end">
+<span class="font-semibold text-on-surface">4.500.000 ₫</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between items-center font-caption text-caption">
+<span class="text-on-surface font-medium">8 chiếc</span>
+<span class="text-secondary font-medium">Limited</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 15%;"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-fixed-dim/40 text-primary uppercase tracking-wider">
+                MỚI
+              </span>
+</td>
+<td class="py-3 px-4 text-center">
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+<span class="ml-2 font-caption text-caption text-primary font-medium">Đang bán</span>
+</label>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" onclick="openEditModal('Túi Hộp Mini Da Bò Ý Thủ Công', 'BG-MINI-02', '4500000', '8')">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-error hover:bg-error-container/30 rounded-lg transition-colors" onclick="confirmSingleDelete('Túi Hộp Mini Da Bò Ý Thủ Công')">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 6 -->
+<tr class="hover:bg-surface-container-low transition-colors group opacity-85" id="row-6">
+<td class="py-3 px-4 text-center">
+<input class="row-checkbox w-4 h-4 rounded text-primary accent-primary cursor-pointer" onchange="updateRowState(this, 'row-6')" type="checkbox">
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-space-sm">
+<img class="w-12 h-12 rounded-lg object-cover bg-surface-container shrink-0 shadow-xs" data-alt="Sculptural freshwater pearl and recycled gold collar necklace on matte ceramic surface, architectural fine jewelry styling." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCj2YkULIgYbqQW_Uy80kS13y1DIjBFtKU5eb6tTDy7Pk7zEhLz6vLa8VtRZmYoipBcTapGEE-HSQLdiD-mSRk10MjmUdgj8yYEhD6s8hUEA0zvCbU-YGjBSZ2Olnx--TBGVZo_Yf_8AhgEAv-SS-YH6jLo-laiNHTXfESJwmlGZPIwldQLBsW_aaCNLKuaoc_ewB0JxmTf7PA5Ed-02KArxaQ30FGv6bLk9tNjFHwwEfllOGjvTf6d9Q">
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface font-medium truncate group-hover:text-primary transition-colors">
+                    Vòng Cổ Ngọc Trai Nuôi Nước Ngọt
+                  </span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="px-1.5 py-0.2 bg-surface-container font-caption text-caption uppercase tracking-wider rounded text-on-surface-variant">SKU: JW-PEARL-08</span>
+<span class="text-outline text-[11px]">• Vàng 18K dát mỏng</span>
+</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-label-sm font-medium bg-surface-container text-on-surface-variant">
+                Trang sức thủ công
+              </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex flex-col items-end">
+<span class="font-semibold text-on-surface">2.100.000 ₫</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between items-center font-caption text-caption">
+<span class="text-on-surface font-medium">19 chiếc</span>
+<span class="text-on-surface-variant">Kho trưng bày</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-outline rounded-full" style="width: 35%;"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-container-high text-on-surface-variant uppercase tracking-wider">
+                MẪU THỬ
+              </span>
+</td>
+<td class="py-3 px-4 text-center">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-caption font-medium bg-surface-container-highest text-on-surface-variant">
+                Tạm ẩn
+              </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" onclick="openEditModal('Vòng Cổ Ngọc Trai Nuôi Nước Ngọt', 'JW-PEARL-08', '2100000', '19')">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-error hover:bg-error-container/30 rounded-lg transition-colors" onclick="confirmSingleDelete('Vòng Cổ Ngọc Trai Nuôi Nước Ngọt')">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- 4. Ant Design Pagination Footer -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-space-sm p-space-md border-t border-surface-container bg-surface-container-lowest">
+<!-- Total count display -->
+<span class="font-body-sm text-body-sm text-on-surface-variant order-2 sm:order-1">
+        Hiển thị <strong class="font-semibold text-on-surface">1 - 6</strong> trong số <strong class="font-semibold text-on-surface">24</strong> mẫu thiết kế
+      </span>
+<!-- Controls: Pages & Page Size -->
+<div class="flex items-center gap-space-sm order-1 sm:order-2">
+<!-- Ant Design Pagination Item List -->
+<div class="flex items-center gap-1">
+<!-- Prev Button (Disabled) -->
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-outline cursor-not-allowed">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<!-- Page 1 (Active) -->
+<button class="w-8 h-8 rounded-lg flex items-center justify-center font-label-md text-label-md bg-primary text-on-primary font-semibold shadow-xs">
+            1
+          </button>
+<!-- Page 2 -->
+<button class="w-8 h-8 rounded-lg flex items-center justify-center font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors">
+            2
+          </button>
+<!-- Page 3 -->
+<button class="w-8 h-8 rounded-lg flex items-center justify-center font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors">
+            3
+          </button>
+<!-- Next Button -->
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+<!-- Page Size Selector -->
+<div class="relative">
+<select class="h-8 pl-2 pr-6 bg-surface-container-low rounded-lg text-on-surface font-caption text-caption appearance-none focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer">
+<option>8 sản phẩm / trang</option>
+<option>16 sản phẩm / trang</option>
+<option>32 sản phẩm / trang</option>
+</select>
+<span class="material-symbols-outlined absolute right-1.5 top-1.5 text-[14px] text-on-surface-variant pointer-events-none">expand_more</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 5. Modal Demo Ant Design v5: "Chỉnh sửa nhanh sản phẩm" -->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-inverse-surface/40 backdrop-blur-sm hidden transition-opacity" id="quickEditModal">
+<div class="bg-surface-container-lowest w-full max-w-xl rounded-2xl shadow-xl overflow-hidden mx-space-md animate-in fade-in zoom-in-95 duration-200">
+<!-- Modal Header -->
+<div class="flex items-center justify-between px-space-lg py-space-md bg-surface-container-low border-b border-surface-container">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">edit_note</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Chỉnh sửa nhanh sản phẩm</h3>
+</div>
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" onclick="closeEditModal()">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<form class="p-space-lg flex flex-col gap-space-md" id="editForm" onsubmit="handleFormSubmit(event)">
+<!-- Product Name -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface font-medium flex items-center gap-1">
+<span>Tên sản phẩm</span>
+<span class="text-error">*</span>
+</label>
+<input class="h-10 px-3 bg-surface-container-low rounded-lg text-on-surface font-body-sm text-body-sm focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary" id="modalProdName" required="" type="text">
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<!-- SKU -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface font-medium">Mã SKU</label>
+<input class="h-10 px-3 bg-surface-container rounded-lg text-on-surface-variant font-body-sm text-body-sm cursor-not-allowed" id="modalProdSku" readonly="" type="text">
+</div>
+<!-- Price -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface font-medium flex items-center gap-1">
+<span>Giá bán (VND)</span>
+<span class="text-error">*</span>
+</label>
+<input class="h-10 px-3 bg-surface-container-low rounded-lg text-on-surface font-body-sm text-body-sm focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary" id="modalProdPrice" required="" type="number">
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<!-- Stock -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface font-medium">Số lượng kho</label>
+<input class="h-10 px-3 bg-surface-container-low rounded-lg text-on-surface font-body-sm text-body-sm focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary" id="modalProdStock" type="number">
+</div>
+<!-- Quick Status Switch -->
+<div class="flex flex-col gap-1 justify-center">
+<label class="font-label-sm text-label-sm text-on-surface font-medium mb-1">Trạng thái mở bán</label>
+<div class="flex items-center gap-2">
+<input checked="" class="w-4 h-4 rounded text-primary accent-primary cursor-pointer" id="modalActiveToggle" type="checkbox">
+<span class="font-body-sm text-body-sm text-on-surface">Hiển thị trong Atelier Storefront</span>
+</div>
+</div>
+</div>
+<!-- Popconfirm / Notice info inside Modal -->
+<div class="bg-surface-container-low p-space-sm rounded-lg flex items-start gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5">info</span>
+<p class="font-caption text-caption text-on-surface-variant">
+            Thay đổi sẽ có hiệu lực ngay lập tức tại tất cả các kênh trưng bày trực tuyến và đồng bộ sang hệ thống máy quét POS tại cửa hàng.
+          </p>
+</div>
+<!-- Modal Footer Actions -->
+<div class="flex items-center justify-end gap-space-xs pt-space-xs border-t border-surface-container">
+<button class="h-10 px-space-md rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md" onclick="closeEditModal()" type="button">
+            Hủy bỏ
+          </button>
+<button class="h-10 px-space-md rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-colors font-label-md text-label-md font-medium shadow-xs" type="submit">
+            Lưu thay đổi
+          </button>
+</div>
+</form>
+</div>
+</div>
+<!-- Client-side Interactive Logic -->
+<script>
+    function updateRowState(checkbox, rowId) {
+      const row = document.getElementById(rowId);
+      if (checkbox.checked) {
+        row.classList.add('bg-primary/5');
+      } else {
+        row.classList.remove('bg-primary/5');
+      }
+      recalculateSelection();
+    }
+
+    function toggleCheckAll(master) {
+      const checkboxes = document.querySelectorAll('.row-checkbox');
+      checkboxes.forEach((cb, idx) => {
+        cb.checked = master.checked;
+        const row = document.getElementById(`row-${idx + 1}`);
+        if (row) {
+          if (master.checked) {
+            row.classList.add('bg-primary/5');
+          } else {
+            row.classList.remove('bg-primary/5');
+          }
+        }
+      });
+      recalculateSelection();
+    }
+
+    function recalculateSelection() {
+      const checkedCount = document.querySelectorAll('.row-checkbox:checked').length;
+      const countEl = document.getElementById('selectedCount');
+      const batchBar = document.getElementById('batchActionBar');
+      const checkAllBox = document.getElementById('checkAll');
+
+      if (countEl) countEl.innerText = checkedCount;
+
+      if (checkedCount === 0) {
+        batchBar.classList.add('opacity-0', 'pointer-events-none', '-translate-y-2');
+        if (checkAllBox) checkAllBox.checked = false;
+      } else {
+        batchBar.classList.remove('opacity-0', 'pointer-events-none', '-translate-y-2');
+      }
+    }
+
+    function clearAllSelections() {
+      const checkboxes = document.querySelectorAll('.row-checkbox');
+      const checkAllBox = document.getElementById('checkAll');
+      if (checkAllBox) checkAllBox.checked = false;
+      checkboxes.forEach((cb, idx) => {
+        cb.checked = false;
+        const row = document.getElementById(`row-${idx + 1}`);
+        if (row) row.classList.remove('bg-primary/5');
+      });
+      recalculateSelection();
+    }
+
+    function confirmBatchDelete() {
+      const count = document.querySelectorAll('.row-checkbox:checked').length;
+      if (confirm(`Bạn có chắc chắn muốn xóa ${count} sản phẩm đã chọn khỏi kho atelier?`)) {
+        alert('Đã xóa thành công các sản phẩm đã chọn.');
+        clearAllSelections();
+      }
+    }
+
+    function confirmSingleDelete(name) {
+      if (confirm(`Bạn có chắc muốn xóa vĩnh viễn thiết kế "${name}"? Thao tác này không thể hoàn tác.`)) {
+        alert(`Đã xóa "${name}" thành công.`);
+      }
+    }
+
+    function openEditModal(name, sku, price, stock) {
+      document.getElementById('modalProdName').value = name;
+      document.getElementById('modalProdSku').value = sku;
+      document.getElementById('modalProdPrice').value = price;
+      document.getElementById('modalProdStock').value = stock;
+      document.getElementById('quickEditModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('quickEditModal').classList.add('hidden');
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      alert('Đã cập nhật thông tin sản phẩm thành công!');
+      closeEditModal();
+    }
+  </script>
+</div></main><footer class="w-full bg-surface-container-lowest py-space-md border-t border-outline-variant/20"><div class="px-space-lg flex flex-col sm:flex-row items-center justify-between gap-space-xs font-body-sm text-body-sm text-on-surface-variant"><span>© 2025 K&amp;M Admin Portal. Hệ thống quản trị thời trang cao cấp Ant Design v5.</span><span class="font-caption text-caption uppercase tracking-wider text-outline">Haute Couture &amp; Ready-to-wear Atelier</span></div></footer></div>
+
+
+
+</body></html>

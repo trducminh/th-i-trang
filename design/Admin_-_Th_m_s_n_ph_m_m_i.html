@@ -1,0 +1,447 @@
+<!DOCTYPE html><html lang="vi" style="width: 1280px; height: 1633px; overflow: hidden; position: relative;"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"error-container":"#ffdad6","error":"#ba1a1a","background":"#f7faf8","tertiary-container":"#685128","primary":"#154539","surface-tint":"#396759","on-surface-variant":"#404945","on-error-container":"#93000a","surface-bright":"#f7faf8","surface-container":"#ecefec","outline":"#717975","on-primary-fixed":"#002019","on-primary-fixed-variant":"#204f42","surface-container-highest":"#e0e3e1","secondary":"#755940","surface-container-lowest":"#ffffff","on-secondary":"#ffffff","inverse-on-surface":"#eef1ef","on-tertiary-fixed":"#271900","secondary-fixed-dim":"#e5bfa1","on-secondary-fixed":"#2b1704","secondary-container":"#fdd5b6","primary-fixed-dim":"#a0d1c0","on-tertiary-container":"#e5c592","secondary-fixed":"#ffdcc1","tertiary-fixed":"#ffdea9","on-tertiary-fixed-variant":"#59431b","surface-container-high":"#e6e9e7","surface":"#f7faf8","inverse-primary":"#a0d1c0","primary-fixed":"#bceddc","on-surface":"#181c1b","surface-variant":"#e0e3e1","primary-container":"#2f5d50","on-primary":"#ffffff","tertiary":"#4f3a13","tertiary-fixed-dim":"#e2c28f","surface-dim":"#d8dbd9","outline-variant":"#c0c8c4","on-secondary-container":"#785b42","inverse-surface":"#2d3130","on-secondary-fixed-variant":"#5c412a","on-primary-container":"#a3d4c3","on-tertiary":"#ffffff","on-error":"#ffffff","surface-container-low":"#f1f4f2","on-background":"#181c1b"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"gutter-mobile":"0.75rem","space-xs":"0.25rem","margin":"2rem","space-md":"1rem","gutter":"1.5rem","margin-desktop":"3.5rem","space-xl":"2.5rem","space-lg":"1.5rem","gutter-desktop":"2rem","space-sm":"0.5rem","margin-mobile":"1rem"},"fontFamily":{"body-lg":["Be Vietnam Pro"],"label-sm":["Be Vietnam Pro"],"label-md":["Be Vietnam Pro"],"display-mobile":["Be Vietnam Pro"],"headline-sm":["Be Vietnam Pro"],"headline-lg-mobile":["Be Vietnam Pro"],"headline-lg":["Be Vietnam Pro"],"caption":["Be Vietnam Pro"],"headline-md":["Be Vietnam Pro"],"display":["Be Vietnam Pro"],"title-md":["Be Vietnam Pro"],"body-md":["Be Vietnam Pro"],"body-sm":["Be Vietnam Pro"]},"fontSize":{"body-lg":["16px",{"lineHeight":"26px","letterSpacing":"0em","fontWeight":"400"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.08em","fontWeight":"600"}],"label-md":["13px",{"lineHeight":"18px","letterSpacing":"0.03em","fontWeight":"500"}],"display-mobile":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"400"}],"headline-sm":["20px",{"lineHeight":"28px","letterSpacing":"0em","fontWeight":"500"}],"headline-lg-mobile":["26px",{"lineHeight":"34px","letterSpacing":"-0.01em","fontWeight":"400"}],"headline-lg":["36px",{"lineHeight":"44px","letterSpacing":"-0.02em","fontWeight":"300"}],"caption":["10px",{"lineHeight":"14px","letterSpacing":"0.1em","fontWeight":"500"}],"headline-md":["24px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"400"}],"display":["48px",{"lineHeight":"56px","letterSpacing":"-0.03em","fontWeight":"300"}],"title-md":["16px",{"lineHeight":"24px","letterSpacing":"0.01em","fontWeight":"500"}],"body-md":["14px",{"lineHeight":"22px","letterSpacing":"0.01em","fontWeight":"400"}],"body-sm":["12px",{"lineHeight":"18px","letterSpacing":"0.015em","fontWeight":"400"}]}}}}</script></head><body class="bg-background font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-primary text-on-primary z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col"><div class="h-16 px-space-lg flex items-center gap-space-sm bg-primary border-b border-outline-variant/20"><div class="w-9 h-9 rounded-lg bg-primary-container border border-primary-fixed/30 flex items-center justify-center text-primary-fixed font-bold font-title-md tracking-tight shadow-sm">KM</div><div class="flex flex-col"><span class="font-label-md text-label-md tracking-wider uppercase text-on-primary font-bold">K&amp;M Fashion</span><span class="font-caption text-caption text-on-primary-container tracking-widest uppercase">ADMIN PORTAL</span></div></div><div class="px-space-md py-space-sm"><span class="font-caption text-caption uppercase tracking-wider text-on-primary-container px-space-sm">Quản trị hệ thống</span></div><nav class="flex flex-col gap-space-xs px-space-md" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-lg"><a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-primary/80 hover:bg-surface-container-lowest/10 hover:text-on-primary transition-all rounded-lg font-label-md text-label-md" data-path="tong-quan" href="#"><span class="material-symbols-outlined text-[20px]">dashboard</span><span>Tổng quan</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-primary/80 hover:bg-surface-container-lowest/10 hover:text-on-primary transition-all rounded-lg font-label-md text-label-md" data-path="quan-ly-san-pham" href="#"><span class="material-symbols-outlined text-[20px]">inventory_2</span><span>Quản lý sản phẩm</span></a><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-space-sm transition-all bg-primary-container text-on-primary-container font-semibold rounded-lg" data-path="them-san-pham" href="#"><span class="material-symbols-outlined text-[20px]">add_circle</span><span>Thêm sản phẩm</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-primary/80 hover:bg-surface-container-lowest/10 hover:text-on-primary transition-all rounded-lg font-label-md text-label-md" data-path="tai-khoan-admin" href="#"><span class="material-symbols-outlined text-[20px]">manage_accounts</span><span>Tài khoản admin</span></a></nav></div><div class="p-space-md flex flex-col gap-space-xs border-t border-outline-variant/20"><a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-primary/80 hover:bg-surface-container-lowest/10 hover:text-on-primary transition-all rounded-lg font-label-md text-label-md" data-path="ve-trang-ban-hang" href="#"><span class="material-symbols-outlined text-[20px]">storefront</span><span>Về trang bán hàng</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-primary/80 hover:bg-surface-container-lowest/10 hover:text-on-primary transition-all rounded-lg font-label-md text-label-md" data-path="dang-xuat" href="#"><span class="material-symbols-outlined text-[20px]">logout</span><span>Đăng xuất</span></a></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl z-40 flex items-center justify-between px-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm"><div class="w-6 h-6 rounded bg-primary text-primary-fixed flex items-center justify-center font-bold text-[11px] shadow-sm">KM</div><span class="font-label-md text-label-md text-on-surface font-bold tracking-tight">K&amp;M Fashion</span><span class="text-outline">/</span><span class="font-label-md text-label-md text-on-surface-variant font-medium">K&amp;M Admin Portal</span></div><div class="hidden md:flex items-center bg-surface-container-low px-space-md py-space-xs rounded-lg w-72 gap-space-xs"><span class="material-symbols-outlined text-on-surface-variant text-[18px]">search</span><input class="bg-transparent border-none outline-none font-body-sm text-body-sm text-on-surface placeholder:text-outline w-full" placeholder="Tìm đơn hàng, mẫu thiết kế..." type="text"></div></div><div class="flex items-center gap-space-md"><button class="relative p-space-xs rounded-full hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-error"></span></button><div class="relative flex items-center gap-space-sm pl-space-sm border-l border-outline-variant/30 cursor-pointer"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="hidden sm:flex flex-col text-left"><span class="font-label-md text-label-md text-on-surface font-medium">Minh Hoàng</span><span class="font-caption text-caption text-on-surface-variant">Super Admin</span></div><span class="material-symbols-outlined text-on-surface-variant text-[18px]">expand_more</span></div></div></header><main class="w-full pt-16 bg-background px-space-lg min-h-screen"><div class="flex flex-col w-full pb-space-xl">
+<!-- Dynamic Notification / Top Alert -->
+<div class="mb-space-lg bg-surface-container-low rounded-lg p-space-md shadow-sm flex items-center justify-between transition-all duration-300" id="validation-banner">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Quy chuẩn dữ liệu Ant Design v5 kích hoạt</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Hệ thống tự động đồng bộ tồn kho và xác thực mã SKU Atelier theo tiêu chuẩn may đo cao cấp.</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase bg-primary-fixed/40 px-space-sm py-space-xs rounded">
+<span class="inline-block w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+      Sẵn sàng ghi nhận
+    </div>
+</div>
+<!-- Header & Actions -->
+<header class="flex flex-col md:flex-row md:items-end justify-between gap-space-md mb-space-xl">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs text-on-surface-variant font-caption text-caption tracking-wider uppercase"><div class="w-6 h-6 rounded bg-primary text-primary-fixed flex items-center justify-center font-bold text-[11px] shadow-sm">KM</div><span class="font-label-md text-label-md text-on-surface font-bold tracking-tight">K&amp;M Fashion</span><span class="text-outline">/</span><span class="font-label-md text-label-md text-on-surface-variant font-medium">K&amp;M Admin Portal</span></div>
+<div class="flex items-baseline gap-space-sm">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Tạo Mới Sản Phẩm May Đo</h1>
+<span class="font-caption text-caption px-space-sm py-0.5 rounded bg-surface-container-high text-on-surface-variant tracking-wider uppercase font-semibold">Mã: NEW-ITEM</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-space-sm self-start md:self-auto">
+<a class="inline-flex items-center justify-center px-space-lg py-2.5 rounded text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors" href="#">
+        Hủy bỏ
+      </a>
+<button class="inline-flex items-center gap-space-xs px-space-lg py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container shadow-sm font-label-md text-label-md font-medium transition-all group" id="btn-save" type="button">
+<span class="material-symbols-outlined text-[18px] group-hover:scale-110 transition-transform">check</span>
+<span>Lưu sản phẩm</span>
+</button>
+</div>
+</header>
+<!-- Main Grid Layout (16:8 equivalent -> 12 col: 8 col / 4 col) -->
+<form class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-desktop items-start" id="product-form">
+<!-- Left Column (Span 8 in 12-col / 16 in 24-col AntD) -->
+<div class="lg:col-span-8 flex flex-col gap-space-lg">
+<!-- Card: Thông tin chung -->
+<section class="bg-surface-container-lowest rounded-lg p-space-xl shadow-sm">
+<div class="flex items-center justify-between pb-space-md mb-space-lg bg-surface-container-low/50 -mx-space-xl -mt-space-xl px-space-xl pt-space-md rounded-t-lg">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">edit_note</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Thông tin chung</h2>
+</div>
+<span class="font-caption text-caption text-on-surface-variant uppercase tracking-wider">Mục bắt buộc *</span>
+</div>
+<div class="flex flex-col gap-space-lg">
+<!-- Tên sản phẩm -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-medium flex items-center gap-1" for="prod-name">
+              Tên sản phẩm <span class="text-error">*</span>
+</label>
+<input class="w-full h-11 px-space-md rounded bg-surface-container-low text-on-surface font-body-lg text-body-lg focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary transition-all shadow-inner" id="prod-name" placeholder="Nhập tên sản phẩm cao cấp..." required="" type="text" value="Áo Blazer Dạ Cashmere Cắt May Tinh Xảo">
+<span class="font-caption text-caption text-on-surface-variant">Tên hiển thị độc quyền trên catalog lookbook và hóa đơn may đo.</span>
+</div>
+<!-- Mã SKU & Phân nhánh mã -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-medium flex items-center gap-1" for="prod-brand">
+                Thương hiệu <span class="text-error">*</span>
+</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-outline text-[18px]">verified</span>
+<input class="w-full h-11 pl-10 pr-space-md rounded bg-surface-container-low text-on-surface font-body-md text-body-md font-medium focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary transition-all shadow-inner" id="prod-brand" required="" type="text" value="K&amp;M Fashion">
+</div>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-medium flex items-center gap-1" for="prod-sku">
+                Mã SKU Atelier <span class="text-error">*</span>
+</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-outline text-[18px]">barcode</span>
+<input class="w-full h-11 pl-10 pr-space-md rounded bg-surface-container-low text-on-surface font-label-md text-label-md tracking-wider font-semibold focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary uppercase transition-all shadow-inner" id="prod-sku" required="" type="text" value="P09-BLAZER-2025">
+</div>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-medium flex items-center gap-1">
+                Chất liệu chính
+              </label>
+<input class="w-full h-11 px-space-md rounded bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary transition-all shadow-inner" type="text" value="100% Cashmere dệt thủ công Biella">
+</div>
+</div>
+<!-- Mô tả chi tiết -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-label-md text-on-surface font-medium flex items-center gap-1" for="prod-desc">
+                Mô tả chi tiết &amp; Cảm hứng thiết kế <span class="text-error">*</span>
+</label>
+<span class="font-caption text-caption text-outline">Rich-Text Markdown</span>
+</div>
+<!-- Mini Editor Toolbar -->
+<div class="flex items-center gap-space-xs p-1.5 bg-surface-container-high rounded-t-lg">
+<button class="p-1 rounded hover:bg-surface-container-lowest text-on-surface-variant hover:text-on-surface transition-colors" title="Đậm" type="button">
+<span class="material-symbols-outlined text-[16px]">format_bold</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container-lowest text-on-surface-variant hover:text-on-surface transition-colors" title="Nghiêng" type="button">
+<span class="material-symbols-outlined text-[16px]">format_italic</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container-lowest text-on-surface-variant hover:text-on-surface transition-colors" title="Gạch đầu dòng" type="button">
+<span class="material-symbols-outlined text-[16px]">format_list_bulleted</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container-lowest text-on-surface-variant hover:text-on-surface transition-colors" title="Trích dẫn" type="button">
+<span class="material-symbols-outlined text-[16px]">format_quote</span>
+</button>
+<div class="h-4 w-px bg-outline/20 mx-1"></div>
+<button class="p-1 rounded hover:bg-surface-container-lowest text-on-surface-variant hover:text-on-surface transition-colors" title="Bảng thông số may" type="button">
+<span class="material-symbols-outlined text-[16px]">table_chart</span>
+</button>
+</div>
+<textarea class="w-full p-space-md rounded-b-lg bg-surface-container-low text-on-surface font-body-md text-body-md leading-relaxed focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary transition-all resize-y shadow-inner" id="prod-desc" placeholder="Viết diễn giải cảm hứng, kết cấu đường chỉ, kỹ thuật may tay Savile Row..." rows="6">Mẫu áo Blazer may đo từ len Cashmere thượng hạng vùng Nội Mông, xử lý bề mặt nhung mờ tinh khiết. Phom dáng ve nhọn (Peak Lapel) phóng khoáng, đệm vai cấu trúc mềm tự nhiên kết hợp kỹ thuật đột ve thủ công (Pick stitching) mang lại vẻ vương giả nhưng tối giản tuyệt đối cho quý khách hàng Atelier.</textarea>
+</div>
+</div>
+</section>
+<!-- Card: Hình ảnh sản phẩm -->
+<section class="bg-surface-container-lowest rounded-lg p-space-xl shadow-sm">
+<div class="flex items-center justify-between pb-space-md mb-space-lg bg-surface-container-low/50 -mx-space-xl -mt-space-xl px-space-xl pt-space-md rounded-t-lg">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">photo_library</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Hình ảnh sản phẩm</h2>
+</div>
+<span class="font-label-sm text-label-sm text-primary uppercase font-bold tracking-wider">3/5 Tệp đã tải</span>
+</div>
+<div class="flex flex-col gap-space-md">
+<!-- AntD Upload Picture Card Grid -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-space-md">
+<!-- Picture Card 1 -->
+<div class="group relative aspect-[3/4] rounded-lg overflow-hidden bg-surface-container-high shadow-sm">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" data-alt="Editorial lookbook studio shot of an elegant emerald green cashmere tailored blazer worn by a model against a soft alabaster warm background, soft high fashion lighting, sharp bespoke lines, haute couture vibe." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDYZeAIqhdTAgoRroSkyoAQPnfBjxn5CI_UNJqZozbxtCZlCSYVAT91PXAZGPO9uFPqlQI8UqvXeFD9YGBCgIXyhwlb5poYqhJYlCR-Pw2rqgPjN4ojLy4omNbzRBKLIHysUGFJ8gfwEo5PlWDUzEO7h8l7l6_prchFVUvWJ95cyE2Jdp0fcH6gO1PjDNLUhyBfdnXcyE-ySWPkSpfyanxClj2vrYrs2QzqlB83za7MDSHQPr9mrRcR7A">
+<div class="absolute inset-0 bg-primary/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-space-sm text-on-primary">
+<button class="w-8 h-8 rounded-full bg-surface-container-lowest/20 hover:bg-surface-container-lowest text-on-primary hover:text-on-surface flex items-center justify-center transition-colors" title="Xem trước" type="button">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+</button>
+<button class="w-8 h-8 rounded-full bg-error-container hover:bg-error text-error hover:text-on-error flex items-center justify-center transition-colors" title="Xóa" type="button">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+<span class="absolute top-2 left-2 bg-on-surface/80 backdrop-blur-sm text-surface-container-lowest font-caption text-caption px-space-xs py-0.5 rounded tracking-wider">ẢNH BÌA</span>
+</div>
+<!-- Picture Card 2 -->
+<div class="group relative aspect-[3/4] rounded-lg overflow-hidden bg-surface-container-high shadow-sm">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" data-alt="Close up textile texture shot of luxury tailored wool jacket collar, showing delicate hand stitched lapel edges and horn buttons, warm ivory light, rich craftsmanship macro." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDKhEwIzXXwu7n38IMdqbmEZsoWzVjA5NJZFt8tdiv0o90AuNeYZFn8pNA_r8DPFTDYn4gHNogRdkyriOAFq0nvoDTLknaFl2R5WrXUiUc2NWBBjfPvyKr-AqW_A_K2pqZ73_wAiB9-QRrXgaWzHHqiALb9GKldGxkUxY9g8aIT_LQgNtA8BlXdQEk79QAqTMF2e-6Tx2q9rnju_KzeKemSgruTXhlL5F1x43PriuLdncSHOyyBP1Dduw">
+<div class="absolute inset-0 bg-primary/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-space-sm text-on-primary">
+<button class="w-8 h-8 rounded-full bg-surface-container-lowest/20 hover:bg-surface-container-lowest text-on-primary hover:text-on-surface flex items-center justify-center transition-colors" title="Xem trước" type="button">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+</button>
+<button class="w-8 h-8 rounded-full bg-error-container hover:bg-error text-error hover:text-on-error flex items-center justify-center transition-colors" title="Xóa" type="button">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</div>
+<!-- Picture Card 3 -->
+<div class="group relative aspect-[3/4] rounded-lg overflow-hidden bg-surface-container-high shadow-sm">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" data-alt="Editorial model back view wearing structured tailored blazer highlighting shoulder contours and double vent silhouette, minimal studio setting, serene aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCm6TC5PaD9_aucwYlggLQNg7XOXykRHp5x9WkYAkJ96gF5S4djP6nqpcTdS61RTHtNkClbGD2GSwUfu8JtrpkkSShVNe6-48g0ryRGH9JgOQLVJCkMgkMFqQLDgKKrN8nhKH4zPnbU6fuZBPnn1I8eyys-s9tmG4nV4Rj9qT1dIs968kGJ0heVmcz2JO30MhNqAqHKFx78e4-Y4q4_fWbeEkupkQDSfwFjGFubjUDpMZQc-Y1_EHRGvA">
+<div class="absolute inset-0 bg-primary/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-space-sm text-on-primary">
+<button class="w-8 h-8 rounded-full bg-surface-container-lowest/20 hover:bg-surface-container-lowest text-on-primary hover:text-on-surface flex items-center justify-center transition-colors" title="Xem trước" type="button">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+</button>
+<button class="w-8 h-8 rounded-full bg-error-container hover:bg-error text-error hover:text-on-error flex items-center justify-center transition-colors" title="Xóa" type="button">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</div>
+<!-- AntD Upload Box (Square dashed placeholder) -->
+<div class="group relative aspect-[3/4] rounded-lg bg-surface-container-low hover:bg-surface-container-high cursor-pointer transition-colors flex flex-col items-center justify-center p-space-sm text-center">
+<div class="w-10 h-10 rounded-full bg-surface-container-lowest shadow-sm flex items-center justify-center text-primary group-hover:scale-110 transition-transform mb-space-xs">
+<span class="material-symbols-outlined text-[24px]">add</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface font-medium">Tải ảnh lên</span>
+<span class="font-caption text-caption text-on-surface-variant mt-1">(Tối đa 5 ảnh)</span>
+<input accept="image/png, image/jpeg, image/webp" class="absolute inset-0 opacity-0 cursor-pointer" multiple="" type="file">
+</div>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-caption text-caption">
+<span class="material-symbols-outlined text-[16px] text-outline">info</span>
+<span>Hỗ trợ định dạng JPG, PNG, WEBP. Tối đa 5MB mỗi ảnh. Khuyến nghị tỷ lệ chuẩn studio 3:4.</span>
+</div>
+</div>
+</section>
+<!-- Card: Biến thể & Phân loại kích thước -->
+<section class="bg-surface-container-lowest rounded-lg p-space-xl shadow-sm">
+<div class="flex items-center justify-between pb-space-md mb-space-lg bg-surface-container-low/50 -mx-space-xl -mt-space-xl px-space-xl pt-space-md rounded-t-lg">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">tune</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Biến thể &amp; Kích thước may đo</h2>
+</div>
+<button class="text-primary hover:text-primary-container font-label-sm text-label-sm font-semibold flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">add_circle</span> Thêm nhóm thuộc tính
+          </button>
+</div>
+<div class="flex flex-col gap-space-lg">
+<!-- Kích cỡ (Size tags) -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-medium">
+              Kích cỡ có sẵn (Select tags)
+            </label>
+<div class="flex flex-wrap gap-space-xs p-2 bg-surface-container-low rounded-lg min-h-[44px] items-center">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 bg-surface-container-lowest rounded text-on-surface font-label-md text-label-md shadow-sm">
+<span>Size S</span>
+<button class="text-outline hover:text-error transition-colors flex items-center" type="button">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 bg-surface-container-lowest rounded text-on-surface font-label-md text-label-md shadow-sm">
+<span>Size M</span>
+<button class="text-outline hover:text-error transition-colors flex items-center" type="button">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 bg-surface-container-lowest rounded text-on-surface font-label-md text-label-md shadow-sm">
+<span>Size L</span>
+<button class="text-outline hover:text-error transition-colors flex items-center" type="button">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 bg-surface-container-lowest rounded text-on-surface font-label-md text-label-md shadow-sm">
+<span>Size XL</span>
+<button class="text-outline hover:text-error transition-colors flex items-center" type="button">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 bg-primary text-on-primary rounded font-label-md text-label-md shadow-sm">
+<span class="material-symbols-outlined text-[14px]">straighten</span>
+<span>May đo riêng (Bespoke)</span>
+<button class="text-on-primary/80 hover:text-on-primary transition-colors flex items-center" type="button">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</span>
+<input class="bg-transparent border-none outline-none font-body-sm text-body-sm px-2 text-on-surface placeholder:text-outline w-24" placeholder="+ Thêm cỡ..." type="text">
+</div>
+</div>
+<!-- Màu sắc khả dụng -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-medium">
+              Màu sắc khả dụng (Color tags)
+            </label>
+<div class="flex flex-wrap gap-space-xs p-2 bg-surface-container-low rounded-lg min-h-[44px] items-center">
+<span class="inline-flex items-center gap-2 px-3 py-1 bg-surface-container-lowest rounded text-on-surface font-label-md text-label-md shadow-sm">
+<span class="w-3.5 h-3.5 rounded-full bg-[#154539] shadow-sm"></span>
+<span>Xanh Rêu Atelier</span>
+<button class="text-outline hover:text-error transition-colors flex items-center" type="button">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</span>
+<span class="inline-flex items-center gap-2 px-3 py-1 bg-surface-container-lowest rounded text-on-surface font-label-md text-label-md shadow-sm">
+<span class="w-3.5 h-3.5 rounded-full bg-[#1c1b1f] shadow-sm"></span>
+<span>Đen Nhung Huyền</span>
+<button class="text-outline hover:text-error transition-colors flex items-center" type="button">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</span>
+<span class="inline-flex items-center gap-2 px-3 py-1 bg-surface-container-lowest rounded text-on-surface font-label-md text-label-md shadow-sm">
+<span class="w-3.5 h-3.5 rounded-full bg-[#f4f1ea] border border-outline-variant shadow-sm"></span>
+<span>Trắng Kem Tơ Tằm</span>
+<button class="text-outline hover:text-error transition-colors flex items-center" type="button">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</span>
+<span class="inline-flex items-center gap-2 px-3 py-1 bg-surface-container-lowest rounded text-on-surface font-label-md text-label-md shadow-sm">
+<span class="w-3.5 h-3.5 rounded-full bg-[#755940] shadow-sm"></span>
+<span>Nâu Tây Cổ Điển</span>
+<button class="text-outline hover:text-error transition-colors flex items-center" type="button">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</span>
+<input class="bg-transparent border-none outline-none font-body-sm text-body-sm px-2 text-on-surface placeholder:text-outline w-24" placeholder="+ Thêm màu..." type="text">
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Right Column (Span 4 in 12-col / 8 in 24-col AntD) -->
+<div class="lg:col-span-4 flex flex-col gap-space-lg">
+<!-- Card: Giá & Tồn kho -->
+<section class="bg-surface-container-lowest rounded-lg p-space-xl shadow-sm">
+<div class="flex items-center justify-between pb-space-md mb-space-lg bg-surface-container-low/50 -mx-space-xl -mt-space-xl px-space-xl pt-space-md rounded-t-lg">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">payments</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Giá &amp; Tồn kho</h2>
+</div>
+<span class="font-caption text-caption text-on-surface-variant uppercase">VNĐ</span>
+</div>
+<div class="flex flex-col gap-space-md">
+<!-- Giá niêm yết -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-medium flex items-center gap-1" for="price-original">
+              Giá niêm yết (VNĐ) <span class="text-error">*</span>
+</label>
+<div class="relative flex items-center">
+<input class="w-full h-11 px-space-md pr-10 rounded bg-surface-container-low text-on-surface font-title-md text-title-md font-semibold text-right focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary transition-all shadow-inner" id="price-original" required="" type="text" value="2.150.000">
+<span class="absolute right-3 font-label-md text-label-md text-on-surface-variant font-medium">₫</span>
+</div>
+<span class="font-caption text-caption text-on-surface-variant">Quy tắc xác thực: Bắt buộc &gt; 0</span>
+</div>
+<!-- Giá khuyến mãi -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-label-md text-on-surface font-medium" for="price-sale">
+                Giá khuyến mãi (VNĐ)
+              </label>
+<span class="font-caption text-caption text-tertiary font-semibold uppercase bg-secondary-container/60 px-1.5 py-0.5 rounded">-14%</span>
+</div>
+<div class="relative flex items-center">
+<input class="w-full h-11 px-space-md pr-10 rounded bg-surface-container-low text-on-surface font-title-md text-title-md font-semibold text-right focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary transition-all shadow-inner" id="price-sale" type="text" value="1.850.000">
+<span class="absolute right-3 font-label-md text-label-md text-on-surface-variant font-medium">₫</span>
+</div>
+<span class="font-caption text-caption text-outline">Không bắt buộc, chỉ nhập khi có ưu đãi.</span>
+</div>
+<!-- Số lượng tồn kho -->
+<div class="flex flex-col gap-space-xs pt-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-medium flex items-center gap-1" for="stock-count">
+              Số lượng sẵn có <span class="text-error">*</span>
+</label>
+<div class="flex items-center bg-surface-container-low rounded h-11 px-2 shadow-inner">
+<button class="w-8 h-8 rounded bg-surface-container-lowest hover:bg-surface-container-high text-on-surface flex items-center justify-center font-bold text-lg shadow-sm transition-colors" type="button">-</button>
+<input class="w-full h-full text-center bg-transparent border-none outline-none font-title-md text-title-md font-semibold text-on-surface" id="stock-count" required="" type="number" value="35">
+<button class="w-8 h-8 rounded bg-surface-container-lowest hover:bg-surface-container-high text-on-surface flex items-center justify-center font-bold text-lg shadow-sm transition-colors" type="button">+</button>
+</div>
+<span class="font-caption text-caption text-on-surface-variant">Sản phẩm bao gồm các cỡ hoàn thiện tại xưởng.</span>
+</div>
+</div>
+</section>
+<!-- Card: Phân loại cửa hàng -->
+<section class="bg-surface-container-lowest rounded-lg p-space-xl shadow-sm">
+<div class="flex items-center justify-between pb-space-md mb-space-lg bg-surface-container-low/50 -mx-space-xl -mt-space-xl px-space-xl pt-space-md rounded-t-lg">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">category</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Phân loại cửa hàng</h2>
+</div>
+</div>
+<div class="flex flex-col gap-space-md">
+<!-- Danh mục sản phẩm -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-medium flex items-center gap-1" for="category-select">
+              Danh mục sản phẩm <span class="text-error">*</span>
+</label>
+<div class="relative flex items-center">
+<select class="w-full h-11 px-space-md pr-10 rounded bg-surface-container-low text-on-surface font-body-md text-body-md appearance-none focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary transition-all shadow-inner" id="category-select">
+<option selected="" value="blazer">Áo sơ mi &amp; Blazer</option>
+<option value="suit">Âu phục May Đo (Full Suit)</option>
+<option value="coats">Áo Măng Tô &amp; Trench Coat</option>
+<option value="trousers">Quần Tây Savile Row</option>
+<option value="accessories">Phụ kiện lụa cao cấp</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 pointer-events-none text-outline text-[20px]">expand_more</span>
+</div>
+</div>
+<!-- Bộ sưu tập -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-medium" for="collection-select">
+              Bộ sưu tập mùa (Collection)
+            </label>
+<div class="relative flex items-center">
+<select class="w-full h-11 px-space-md pr-10 rounded bg-surface-container-low text-on-surface font-body-md text-body-md appearance-none focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary transition-all shadow-inner" id="collection-select">
+<option selected="" value="fw25">Bộ sưu tập Thu Đông 2025</option>
+<option value="ss25">Bộ sưu tập Xuân Hè 2025</option>
+<option value="capsule">Signature Heritage Capsule</option>
+<option value="bespoke">Bespoke Monogram Exclusive</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 pointer-events-none text-outline text-[20px]">expand_more</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Card: Trạng thái hiển thị (AntD Switches) -->
+<section class="bg-surface-container-lowest rounded-lg p-space-xl shadow-sm">
+<div class="flex items-center justify-between pb-space-md mb-space-lg bg-surface-container-low/50 -mx-space-xl -mt-space-xl px-space-xl pt-space-md rounded-t-lg">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">toggle_on</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Trạng thái vận hành</h2>
+</div>
+</div>
+<div class="flex flex-col gap-space-md">
+<!-- Switch 1: New Arrival -->
+<div class="flex items-center justify-between py-1">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-medium">Sản phẩm mới (New Arrival)</span>
+<span class="font-caption text-caption text-on-surface-variant">Gắn nhãn ribbon nổi bật ở đầu Lookbook</span>
+</div>
+<!-- Ant Design style switch -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-11 h-6 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:border-surface-variant after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary shadow-inner"></div>
+</label>
+</div>
+<!-- Switch 2: Active / Mở bán ngay -->
+<div class="flex items-center justify-between py-1">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-medium">Kích hoạt mở bán ngay</span>
+<span class="font-caption text-caption text-on-surface-variant">Cho phép khách hàng đặt cọc trực tuyến</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-11 h-6 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:border-surface-variant after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary shadow-inner"></div>
+</label>
+</div>
+<!-- Switch 3: Bespoke Support -->
+<div class="flex items-center justify-between py-1">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-medium">Hỗ trợ may đo số đo riêng</span>
+<span class="font-caption text-caption text-on-surface-variant">Kích hoạt form gửi thông số hình thể</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-11 h-6 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:border-surface-variant after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary shadow-inner"></div>
+</label>
+</div>
+</div>
+</section>
+</div>
+</form>
+<!-- Interactive toast message simulation -->
+<div class="fixed bottom-6 right-6 hidden bg-surface-container-lowest text-on-surface p-space-md rounded-lg shadow-xl z-50 flex items-center gap-space-sm border-l-4 border-primary animate-bounce" id="toast-message">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+</div>
+<div class="flex flex-col pr-space-md">
+<span class="font-label-md text-label-md font-bold">Thành công!</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Sản phẩm thời trang may đo đã được lưu vào cơ sở dữ liệu.</span>
+</div>
+<button class="text-outline hover:text-on-surface" onclick="document.getElementById('toast-message').classList.add('hidden')">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</div>
+<script>
+  // Simple interaction for Save button demonstration
+  document.getElementById('btn-save')?.addEventListener('click', function() {
+    const toast = document.getElementById('toast-message');
+    if (toast) {
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 4000);
+    }
+  });
+</script></main><footer class="w-full bg-surface-container-lowest py-space-md border-t border-outline-variant/20"><div class="px-space-lg flex flex-col sm:flex-row items-center justify-between gap-space-xs font-body-sm text-body-sm text-on-surface-variant"><span>© 2025 K&amp;M Admin Portal. Hệ thống quản trị thời trang cao cấp Ant Design v5.</span><span class="font-caption text-caption uppercase tracking-wider text-outline">Haute Couture &amp; Ready-to-wear Atelier</span></div></footer></div>
+
+
+
+
+
+<div id="snapdom-sandbox" data-snapdom-sandbox="true" aria-hidden="true" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div></body></html>
