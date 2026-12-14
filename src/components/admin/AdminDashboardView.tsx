@@ -1,42 +1,64 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { canAccess } from "../../utils/adminAccess";
 import { useStore } from "../../context/StoreContext";
-import { formatVND, formatVNDShort, REVENUE_MONTHS } from "../../data/mockData";
-import { Order, OrderStatus } from "../../types";
+import { formatVND, formatVNDShort } from "../../utils/format";
+import { AdminStats, Order, OrderStatus } from "../../types";
+import { api } from "../../api";
+import { NEXT_STATUS } from "../../utils/orderFlow";
 import { SafeImage } from "../common/SafeImage";
 
 type PeriodFilter = "day" | "week" | "month";
 
 export const AdminDashboardView: React.FC = () => {
-  const { orders, updateOrderStatus, products, navigate, showToast, searchQuery } = useStore();
+  const { orders, updateOrderStatus, navigate, showToast, searchQuery, currentAdmin } = useStore();
+  const canSeeOrders = canAccess(currentAdmin, "admin-orders");
 
   const [period, setPeriod] = useState<PeriodFilter>("month");
   const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(9);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [showAllOrders, setShowAllOrders] = useState(false);
 
-  const extraOrdersCount = Math.max(0, orders.length - 5);
-  const extraRevenue = orders.slice(0, extraOrdersCount).reduce((s, o) => s + o.total, 0);
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const loadStats = useCallback(() => {
+    api.stats(period).then(setStats).catch((err) => showToast(err instanceof Error ? err.message : "Không tải được số liệu.", "error"));
+  }, [period, showToast]);
+  useEffect(() => {
+    loadStats();
+  }, [loadStats]);
+  const REVENUE_MONTHS = stats?.revenueMonths || [];
 
-  const kpiStats = useMemo(() => {
-    const baseByPeriod = {
-      day: { rev: 12_850_000, total: 11, pending: 2, completed: 8, cancelled: 1, delta: "+9.4%" },
-      week: { rev: 68_420_000, total: 54, pending: 6, completed: 45, cancelled: 3, delta: "+14.1%" },
-      month: { rev: 248_650_000, total: 186, pending: 14, completed: 158, cancelled: 14, delta: "+18.4%" },
-    }[period];
-
-    const dynamicPending = orders.filter((o) => o.status === "Chờ xác nhận").length - 1;
-    const dynamicCompleted = orders.filter((o) => o.status === "Hoàn thành").length - 2;
-    const dynamicCancelled = orders.filter((o) => o.status === "Đã hủy").length - 1;
-
-    return {
-      revenue: baseByPeriod.rev + extraRevenue,
-      total: baseByPeriod.total + extraOrdersCount,
-      pending: Math.max(0, baseByPeriod.pending + dynamicPending),
-      completed: Math.max(0, baseByPeriod.completed + dynamicCompleted),
-      cancelled: Math.max(0, baseByPeriod.cancelled + dynamicCancelled),
-      delta: baseByPeriod.delta,
-    };
-  }, [period, extraOrdersCount, extraRevenue, orders]);
+  const pct = (cur: number, prev: number) =>
+    prev === 0 ? (cur > 0 ? "+100%" : "0%") : `${cur >= prev ? "+" : ""}${(((cur - prev) / prev) * 100).toFixed(1)}%`;
+  const sc = stats?.statusCounts;
+  const allOrders = sc ? Object.values(sc).reduce((a, b) => a + b, 0) : 0;
+  const share = (n: number) => (allOrders ? (n / allOrders) * 100 : 0);
+  const kpiStats = {
+    revenue: stats?.revenue || 0,
+    total: stats?.orders || 0,
+    avg: stats?.avgOrderValue || 0,
+    pending: sc?.["Chờ xác nhận"] || 0,
+    preparing: sc?.["Đang chuẩn bị"] || 0,
+    shipping: sc?.["Đang giao hàng"] || 0,
+    completed: sc?.["Hoàn thành"] || 0,
+    cancelled: sc?.["Đã hủy"] || 0,
+    delta: pct(stats?.revenue || 0, stats?.prevRevenue || 0),
+    orderDelta: pct(stats?.orders || 0, stats?.prevOrders || 0),
+  };
+  const CIRC = 2 * Math.PI * 65;
+  const donut = (() => {
+    let offset = 0;
+    return ([
+      [kpiStats.completed, "#2F5D50"],
+      [kpiStats.shipping + kpiStats.preparing, "#755940"],
+      [kpiStats.pending, "#D49B42"],
+      [kpiStats.cancelled, "#BA1A1A"],
+    ] as Array<[number, string]>).map(([n, color]) => {
+      const len = (share(n) / 100) * CIRC;
+      const seg = { color, dash: `${len} ${CIRC - len}`, offset: -offset };
+      offset += len;
+      return seg;
+    });
+  })();
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -51,38 +73,14 @@ export const AdminDashboardView: React.FC = () => {
     return showAllOrders ? list : list.slice(0, 5);
   }, [orders, searchQuery, showAllOrders]);
 
-  const topProducts = useMemo(() => {
-    return [...products]
-      .sort((a, b) => b.soldCount - a.soldCount)
-      .slice(0, 5);
-  }, [products]);
-
-  const handleExportCSV = () => {
-    const headers = ["MaDon", "KhachHang", "SDT", "NgayDat", "PhuongThuc", "TongTien", "TrangThai"];
-    const rows = orders.map((o) => [
-      o.id,
-      `"${o.customerName}"`,
-      o.customerPhone,
-      o.date,
-      o.paymentLabel,
-      o.total,
-      `"${o.status}"`,
-    ]);
-    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `km-fashion-orders-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-    showToast("Đã xuất báo cáo đơn hàng K&M Fashion (.csv).", "success");
-  };
+  const topProducts = stats?.topProducts || [];
 
   const statusBadge = (status: OrderStatus) => {
     switch (status) {
       case "Hoàn thành":
         return "bg-primary-fixed text-primary font-semibold";
+      case "Đang chuẩn bị":
+        return "bg-tertiary-fixed text-on-tertiary-fixed font-semibold";
       case "Đang giao hàng":
         return "bg-secondary-container text-on-secondary-container font-semibold";
       case "Chờ xác nhận":
@@ -93,7 +91,9 @@ export const AdminDashboardView: React.FC = () => {
   };
 
   const activeMonth =
-    hoveredMonthIdx !== null ? REVENUE_MONTHS[hoveredMonthIdx] : REVENUE_MONTHS[9];
+    (hoveredMonthIdx !== null ? REVENUE_MONTHS[hoveredMonthIdx] : undefined) ||
+    REVENUE_MONTHS.find((m) => m.isPeak) ||
+    REVENUE_MONTHS[REVENUE_MONTHS.length - 1] || { label: "-", revenue: 0, orders: 0 };
 
   // SVG chart polyline coords
   const polyPoints = REVENUE_MONTHS.map((m, idx) => {
@@ -149,19 +149,15 @@ export const AdminDashboardView: React.FC = () => {
             <span className="material-symbols-outlined text-[18px] text-surface-tint">
               calendar_today
             </span>
-            <span className="font-body-sm text-body-sm text-on-surface">01/10/2024</span>
+            <span className="font-body-sm text-body-sm text-on-surface">
+              {period === "day" ? "1 ngày" : period === "week" ? "7 ngày" : "30 ngày"} gần nhất
+            </span>
             <span className="material-symbols-outlined text-[14px] text-outline">arrow_forward</span>
-            <span className="font-body-sm text-body-sm text-on-surface font-medium">31/10/2024</span>
+            <span className="font-body-sm text-body-sm text-on-surface font-medium">
+              {stats ? stats.from.split("-").reverse().join("/") : "…"}
+            </span>
           </div>
 
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            className="flex items-center gap-space-xs px-space-md py-1.5 bg-primary-container text-on-primary hover:bg-primary transition-all rounded font-label-md text-label-md shadow-sm"
-          >
-            <span className="material-symbols-outlined text-[18px]">download</span>
-            <span>Xuất báo cáo Excel</span>
-          </button>
         </div>
       </div>
 
@@ -212,9 +208,11 @@ export const AdminDashboardView: React.FC = () => {
                 trending_up
               </span>
               <span className="font-label-sm text-label-sm font-semibold text-surface-tint">
-                +12.5%
+                {kpiStats.orderDelta}
               </span>
-              <span className="font-caption text-caption text-outline">kỳ hiện tại</span>
+              <span className="font-caption text-caption text-outline">
+                TB {formatVNDShort(kpiStats.avg)}/đơn
+              </span>
             </div>
           </div>
         </div>
@@ -234,10 +232,7 @@ export const AdminDashboardView: React.FC = () => {
               <span className="font-body-sm text-body-sm text-on-surface-variant">đơn</span>
             </div>
             <div className="flex items-center gap-1 mt-space-xs">
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-secondary-container text-on-secondary-container">
-                -5.2%
-              </span>
-              <span className="font-caption text-caption text-outline">cần duyệt gấp</span>
+              <span className="font-caption text-caption text-outline">cần duyệt (toàn thời gian)</span>
             </div>
           </div>
         </div>
@@ -257,13 +252,9 @@ export const AdminDashboardView: React.FC = () => {
               <span className="font-body-sm text-body-sm text-on-surface-variant">đơn</span>
             </div>
             <div className="flex items-center gap-1 mt-space-xs">
-              <span className="material-symbols-outlined text-[16px] text-primary">
-                arrow_upward
+              <span className="font-caption text-caption text-outline">
+                tỷ lệ {share(kpiStats.completed).toFixed(1)}%
               </span>
-              <span className="font-label-sm text-label-sm font-semibold text-primary">
-                +15.8%
-              </span>
-              <span className="font-caption text-caption text-outline">tỷ lệ 85%</span>
             </div>
           </div>
         </div>
@@ -283,15 +274,36 @@ export const AdminDashboardView: React.FC = () => {
               <span className="font-body-sm text-body-sm text-on-surface-variant">đơn</span>
             </div>
             <div className="flex items-center gap-1 mt-space-xs">
-              <span className="material-symbols-outlined text-[16px] text-error">
-                arrow_downward
+              <span className="font-caption text-caption text-outline">
+                tỷ lệ {share(kpiStats.cancelled).toFixed(1)}%
               </span>
-              <span className="font-label-sm text-label-sm font-semibold text-error">-2.1%</span>
-              <span className="font-caption text-caption text-outline">thuyên giảm</span>
             </div>
           </div>
         </div>
       </div>
+
+      {stats && stats.lowStock.length > 0 && (
+        <div role="alert" className="mb-space-lg p-space-md rounded-lg border border-error/30 bg-error-container/40">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <h2 className="font-title-md text-title-md text-error font-semibold">
+              Cảnh báo sắp hết hàng ({stats.lowStock.length} sản phẩm dưới 20% tồn kho tối đa)
+            </h2>
+            <button type="button" onClick={() => navigate("admin-products")} className="text-label-md text-primary hover:underline">
+              Quản lý kho
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {stats.lowStock.slice(0, 12).map((p) => (
+              <span key={p.id} className="px-2 py-1 rounded bg-surface-container-lowest text-caption border border-outline-variant/30">
+                {p.name} • <span className="font-mono">{p.sku}</span> •{" "}
+                <strong className={p.stock === 0 ? "text-error" : "text-on-surface"}>
+                  {p.stock === 0 ? "hết hàng" : `còn ${p.stock}`}
+                </strong>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg mb-space-lg">
@@ -434,58 +446,32 @@ export const AdminDashboardView: React.FC = () => {
               Tỷ Lệ Đơn Hàng Theo Trạng Thái
             </h2>
             <p className="font-body-sm text-body-sm text-on-surface-variant">
-              Phân bố {kpiStats.total} đơn hàng phát sinh trong kỳ
+              Phân bố {allOrders} đơn hàng (toàn thời gian)
             </p>
           </div>
 
           <div className="flex items-center justify-center my-space-md relative">
             <svg className="transform -rotate-90" height="190" viewBox="0 0 190 190" width="190">
-              <circle
-                cx="95"
-                cy="95"
-                fill="none"
-                r="65"
-                stroke="#2F5D50"
-                strokeDasharray="347.1 61.3"
-                strokeDashoffset="0"
-                strokeWidth="22"
-              />
-              <circle
-                cx="95"
-                cy="95"
-                fill="none"
-                r="65"
-                stroke="#755940"
-                strokeDasharray="30.6 377.8"
-                strokeDashoffset="-347.1"
-                strokeWidth="22"
-              />
-              <circle
-                cx="95"
-                cy="95"
-                fill="none"
-                r="65"
-                stroke="#D49B42"
-                strokeDasharray="20.4 388.0"
-                strokeDashoffset="-377.7"
-                strokeWidth="22"
-              />
-              <circle
-                cx="95"
-                cy="95"
-                fill="none"
-                r="65"
-                stroke="#BA1A1A"
-                strokeDasharray="10.2 398.2"
-                strokeDashoffset="-398.1"
-                strokeWidth="22"
-              />
+              <circle cx="95" cy="95" fill="none" r="65" stroke="#E8E2D5" strokeWidth="22" />
+              {donut.map((seg) => (
+                <circle
+                  key={seg.color}
+                  cx="95"
+                  cy="95"
+                  fill="none"
+                  r="65"
+                  stroke={seg.color}
+                  strokeDasharray={seg.dash}
+                  strokeDashoffset={seg.offset}
+                  strokeWidth="22"
+                />
+              ))}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <span className="font-caption text-caption uppercase tracking-widest text-outline">
                 Tỉ lệ hoàn tất
               </span>
-              <span className="font-headline-md text-headline-md text-primary font-bold">85%</span>
+              <span className="font-headline-md text-headline-md text-primary font-bold">{share(kpiStats.completed).toFixed(0)}%</span>
               <span className="font-caption text-caption text-surface-tint">
                 {kpiStats.completed} đơn thành công
               </span>
@@ -498,7 +484,7 @@ export const AdminDashboardView: React.FC = () => {
               <div className="flex flex-col">
                 <span className="font-label-sm text-label-sm text-on-surface">Hoàn thành</span>
                 <span className="font-caption text-caption text-outline">
-                  85.0% ({kpiStats.completed})
+                  {share(kpiStats.completed).toFixed(1)}% ({kpiStats.completed})
                 </span>
               </div>
             </div>
@@ -506,7 +492,9 @@ export const AdminDashboardView: React.FC = () => {
               <span className="w-2.5 h-2.5 rounded-full bg-secondary" />
               <div className="flex flex-col">
                 <span className="font-label-sm text-label-sm text-on-surface">Đang giao</span>
-                <span className="font-caption text-caption text-outline">7.5% (14)</span>
+                <span className="font-caption text-caption text-outline">
+                  {share(kpiStats.shipping + kpiStats.preparing).toFixed(1)}% ({kpiStats.shipping + kpiStats.preparing})
+                </span>
               </div>
             </div>
             <div className="flex items-center gap-space-xs p-space-xs rounded hover:bg-surface-container-low">
@@ -514,7 +502,7 @@ export const AdminDashboardView: React.FC = () => {
               <div className="flex flex-col">
                 <span className="font-label-sm text-label-sm text-on-surface">Chờ xử lý</span>
                 <span className="font-caption text-caption text-outline">
-                  5.0% ({kpiStats.pending})
+                  {share(kpiStats.pending).toFixed(1)}% ({kpiStats.pending})
                 </span>
               </div>
             </div>
@@ -523,7 +511,7 @@ export const AdminDashboardView: React.FC = () => {
               <div className="flex flex-col">
                 <span className="font-label-sm text-label-sm text-on-surface">Đã hủy</span>
                 <span className="font-caption text-caption text-outline">
-                  2.5% ({kpiStats.cancelled})
+                  {share(kpiStats.cancelled).toFixed(1)}% ({kpiStats.cancelled})
                 </span>
               </div>
             </div>
@@ -534,6 +522,7 @@ export const AdminDashboardView: React.FC = () => {
       {/* Lower Section: Recent Orders + Top 5 Products */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
         {/* Recent Orders Table */}
+        {canSeeOrders && (
         <div className="lg:col-span-8 bg-surface-container-lowest rounded-lg shadow-sm flex flex-col justify-between overflow-hidden border border-outline-variant/15">
           <div className="p-space-lg flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
             <div>
@@ -628,13 +617,14 @@ export const AdminDashboardView: React.FC = () => {
 
           <div className="p-space-md flex flex-col sm:flex-row items-center justify-between gap-space-sm border-t border-surface-container">
             <span className="font-body-sm text-body-sm text-on-surface-variant">
-              Hiển thị {filteredOrders.length} trong tổng số {kpiStats.total} đơn hàng
+              Hiển thị {filteredOrders.length} trong tổng số {orders.length} đơn hàng
             </span>
           </div>
         </div>
+        )}
 
         {/* Top 5 Best Selling Products */}
-        <div className="lg:col-span-4 bg-surface-container-lowest p-space-lg rounded-lg shadow-sm flex flex-col justify-between border border-outline-variant/15">
+        <div className={`${canSeeOrders ? "lg:col-span-4" : "lg:col-span-12"} bg-surface-container-lowest p-space-lg rounded-lg shadow-sm flex flex-col justify-between border border-outline-variant/15`}>
           <div>
             <div className="flex items-center justify-between pb-space-sm">
               <div>
@@ -676,16 +666,13 @@ export const AdminDashboardView: React.FC = () => {
                       {prod.name}
                     </span>
                     <span className="font-caption text-caption text-on-surface-variant">
-                      {prod.soldCount} cái đã bán
+                      {prod.sold} cái đã bán
                     </span>
                   </div>
                   <div className="text-right flex-shrink-0">
                     <div className="font-label-md text-label-md font-semibold text-primary tabular-nums">
-                      {formatVNDShort(prod.price * prod.soldCount)}
+                      {formatVNDShort(prod.revenue)}
                     </div>
-                    <span className="font-caption text-caption text-surface-tint">
-                      +{12 + (5 - idx) * 4}%
-                    </span>
                   </div>
                 </div>
               ))}
@@ -737,7 +724,7 @@ export const AdminDashboardView: React.FC = () => {
               </p>
               {selectedOrder.note && (
                 <p>
-                  <span className="text-outline">Ghi chú may đo:</span> {selectedOrder.note}
+                  <span className="text-outline">Ghi chú:</span> {selectedOrder.note}
                 </p>
               )}
             </div>
@@ -775,17 +762,19 @@ export const AdminDashboardView: React.FC = () => {
                   value={
                     orders.find((o) => o.id === selectedOrder.id)?.status || selectedOrder.status
                   }
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     const nextStatus = e.target.value as OrderStatus;
-                    updateOrderStatus(selectedOrder.id, nextStatus);
-                    setSelectedOrder({ ...selectedOrder, status: nextStatus });
+                    const updated = await updateOrderStatus(selectedOrder.id, nextStatus);
+                    if (updated) {
+                      setSelectedOrder(updated);
+                      loadStats();
+                    }
                   }}
                   className="mt-1 h-9 px-3 rounded-lg bg-surface-container-low text-body-sm font-medium text-on-surface focus:ring-1 focus:ring-primary outline-none"
                 >
-                  <option value="Chờ xác nhận">Chờ xác nhận</option>
-                  <option value="Đang giao hàng">Đang giao hàng</option>
-                  <option value="Hoàn thành">Hoàn thành</option>
-                  <option value="Đã hủy">Đã hủy</option>
+                  {[selectedOrder.status, ...NEXT_STATUS[selectedOrder.status]].map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
                 </select>
               </div>
               <div className="text-right">

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useStore } from "../../context/StoreContext";
-import { formatVND, HERO_SLIDES } from "../../data/mockData";
+import { formatVND } from "../../utils/format";
 import { SafeImage } from "../common/SafeImage";
 
 type HomeFilterGroup = "all" | "ao-dam" | "quan-tay" | "phu-kien";
@@ -15,6 +15,7 @@ export const HomeView: React.FC = () => {
     wishlist,
     toggleWishlist,
     openStylist,
+    heroSlides: HERO_SLIDES,
   } = useStore();
 
   const [activeSlide, setActiveSlide] = useState(0);
@@ -23,10 +24,10 @@ export const HomeView: React.FC = () => {
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+      setActiveSlide((prev) => (prev + 1) % Math.max(1, HERO_SLIDES.length));
     }, 6000);
     return () => clearInterval(timer);
-  }, []);
+  }, [HERO_SLIDES.length]);
 
   const activeProducts = products.filter((p) => p.active);
   const filtered =
@@ -39,7 +40,7 @@ export const HomeView: React.FC = () => {
   const currentPage = Math.min(page, totalPages);
   const displayedProducts = filtered.slice(
     (currentPage - 1) * pageSize,
-    currentPage * pageSize
+    currentPage * pageSize,
   );
 
   return (
@@ -103,7 +104,7 @@ export const HomeView: React.FC = () => {
           aria-label="Slide trước"
           onClick={() =>
             setActiveSlide(
-              (prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length
+              (prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length,
             )
           }
           className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/25 hover:bg-black/45 text-white backdrop-blur-sm items-center justify-center transition-colors"
@@ -164,9 +165,7 @@ export const HomeView: React.FC = () => {
 
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-lg bg-secondary-container/45 text-secondary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[24px]">
-                eco
-              </span>
+              <span className="material-symbols-outlined text-[24px]">eco</span>
             </div>
             <div>
               <h3 className="font-title-md text-title-md font-semibold text-on-surface">
@@ -271,9 +270,7 @@ export const HomeView: React.FC = () => {
                       onClick={() => toggleWishlist(product.id)}
                       aria-label="Yêu thích"
                       className={`absolute top-3 right-3 w-8 h-8 rounded-full bg-surface-container-lowest/90 backdrop-blur-sm flex items-center justify-center shadow-xs transition-colors ${
-                        isFav
-                          ? "text-error"
-                          : "text-outline hover:text-error"
+                        isFav ? "text-error" : "text-outline hover:text-error"
                       }`}
                     >
                       <span
@@ -446,7 +443,7 @@ export const HomeView: React.FC = () => {
                 type="button"
                 onClick={() =>
                   openStylist(
-                    "Tôi muốn tìm hiểu chất liệu tự nhiên và gợi ý phối đồ K&M Fashion"
+                    "Tôi muốn tìm hiểu chất liệu tự nhiên và gợi ý phối đồ K&M Fashion",
                   )
                 }
                 className="px-5 py-3 border border-white/30 hover:bg-white/10 text-on-primary font-label-md text-label-md font-semibold rounded transition-colors flex items-center gap-2"
@@ -463,14 +460,14 @@ export const HomeView: React.FC = () => {
           <div className="lg:col-span-6 relative grid grid-cols-2 gap-4 items-center">
             <div className="rounded-xl overflow-hidden shadow-2xl aspect-[3/4] translate-y-4">
               <SafeImage
-                src={HERO_SLIDES[1].image}
+                src={HERO_SLIDES[1]?.image || ""}
                 alt="K&M Bespoke Tailoring"
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="rounded-xl overflow-hidden shadow-2xl aspect-[3/4] -translate-y-4">
               <SafeImage
-                src={HERO_SLIDES[2].image}
+                src={HERO_SLIDES[2]?.image || ""}
                 alt="Natural Luxury Fabrics"
                 className="w-full h-full object-cover"
               />

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useStore } from "../context/StoreContext";
-import { formatVND } from "../data/mockData";
+import { formatVND } from "../utils/format";
 import { SafeImage } from "./common/SafeImage";
 
 interface ChatMessage {
@@ -16,7 +16,7 @@ interface ChatMessage {
 const SUGGESTION_CHIPS = [
   { icon: "💼", label: "Phối đồ công sở thanh lịch", prompt: "Tư vấn cho tôi một set đồ công sở thanh lịch, chuyên nghiệp từ BST K&M." },
   { icon: "🥂", label: "Set dạ tiệc & sự kiện", prompt: "Tôi cần tư vấn đầm hoặc set trang phục dự tiệc tối sang trọng, tinh tế." },
-  { icon: "📏", label: "Hướng dẫn chọn size theo số đo", prompt: "Tôi cao 1m62 nặng 52kg (86-66-92), nên chọn size nào hoặc dùng dịch vụ may đo riêng?" },
+  { icon: "📏", label: "Hướng dẫn chọn size theo số đo", prompt: "Tôi cao 1m62 nặng 52kg (86-66-92), nên chọn size nào?" },
   { icon: "🌿", label: "Chọn chất liệu tự nhiên", prompt: "So sánh giúp tôi chất liệu Linen Pháp, Lụa Tơ Tằm và Wool Ý tại K&M Fashion." },
 ];
 
@@ -79,19 +79,6 @@ export const StylistAIWidget: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const catalogSummary = products
-        .filter((p) => p.active)
-        .map((p) => ({
-          id: p.id,
-          sku: p.sku,
-          name: p.name,
-          categoryLabel: p.categoryLabel,
-          price: p.price,
-          material: p.material,
-          sizes: p.sizes,
-          colors: p.colors.map((c) => c.name),
-        }));
-
       const res = await fetch("/api/stylist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -100,7 +87,6 @@ export const StylistAIWidget: React.FC = () => {
           history: historySnapshot,
           imageData: currentImage?.dataUrl,
           imageMimeType: currentImage?.mimeType,
-          catalog: catalogSummary,
         }),
       });
 
@@ -377,11 +363,11 @@ export const StylistAIWidget: React.FC = () => {
                     <button
                       type="button"
                       onClick={() =>
-                        void sendMessage("Cách đo vòng ngực & eo chuẩn may đo tại K&M")
+                        void sendMessage("Cách đo vòng ngực & eo để chọn size tại K&M")
                       }
                       className="text-xs bg-white text-[#234a3f] hover:bg-[#2f5d50] hover:text-white border border-[#2f5d50]/30 rounded-lg px-3 py-1.5 transition-all text-left shadow-xs"
                     >
-                      &ldquo;Cách đo vòng ngực &amp; eo chuẩn may đo&rdquo;
+                      &ldquo;Cách đo vòng ngực &amp; eo để chọn size&rdquo;
                     </button>
                   </div>
                 </div>
@@ -585,7 +571,7 @@ export const StylistAIWidget: React.FC = () => {
               </form>
 
               <footer className="mt-2.5 flex items-center justify-between text-[11px] text-stone-400 px-1 border-t border-stone-100 pt-1.5">
-                <span className="truncate">Hỗ trợ tư vấn phối đồ &amp; chọn size thời trang may đo</span>
+                <span className="truncate">Hỗ trợ tư vấn phối đồ &amp; chọn size</span>
                 <span className="font-medium text-[#234a3f] flex-shrink-0 ml-2">
                   Shop K&amp;M Fashion
                 </span>

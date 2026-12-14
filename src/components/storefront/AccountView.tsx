@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useStore } from "../../context/StoreContext";
-import { formatVND } from "../../data/mockData";
+import { formatVND } from "../../utils/format";
 import { SafeImage } from "../common/SafeImage";
+import { api } from "../../api";
 
 type AuthTab = "login" | "register" | "forgot";
 
@@ -11,7 +13,8 @@ export const AccountView: React.FC = () => {
     loginCustomer,
     logoutCustomer,
     updateCustomerMeasurements,
-    orders,
+    customerOrders: orders,
+    cancelMyOrder,
     wishlist,
     products,
     openQuickView,
@@ -19,14 +22,18 @@ export const AccountView: React.FC = () => {
     toggleWishlist,
     navigate,
     showToast,
+    registerCustomer,
   } = useStore();
 
-  const [tab, setTab] = useState<AuthTab>("login");
+  const [params, setParams] = useSearchParams();
+  const tabParam = params.get("tab");
+  const tab: AuthTab = tabParam === "register" || tabParam === "forgot" ? tabParam : "login";
+  const setTab = (t: AuthTab) => setParams(t === "login" ? {} : { tab: t }, { replace: true });
   const [showPassword, setShowPassword] = useState(false);
 
   // Login fields
-  const [loginEmail, setLoginEmail] = useState("thaovy.atelier@gmail.com");
-  const [loginPassword, setLoginPassword] = useState("KmFashion#2025");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
   const [loginErrors, setLoginErrors] = useState<Record<string, string>>({});
 
   // Register fields
@@ -44,14 +51,11 @@ export const AccountView: React.FC = () => {
 
   // Measurements state when logged in
   const [measurements, setMeasurements] = useState(
-    customer?.measurements || {
-      height: "164 cm",
-      weight: "53 kg",
-      bust: "86 cm",
-      waist: "66 cm",
-      hip: "92 cm",
-    }
+    customer?.measurements || { height: "", weight: "", bust: "", waist: "", hip: "" }
   );
+  useEffect(() => {
+    if (customer) setMeasurements(customer.measurements);
+  }, [customer]);
 
   const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
@@ -65,7 +69,7 @@ export const AccountView: React.FC = () => {
       return;
     }
     setLoginErrors({});
-    loginCustomer(loginEmail.trim());
+    loginCustomer(loginEmail.trim(), loginPassword);
   };
 
   const handleRegisterSubmit = (e: React.FormEvent) => {
@@ -90,20 +94,33 @@ export const AccountView: React.FC = () => {
       return;
     }
     setRegErrors({});
-    loginCustomer(regEmail.trim(), regName.trim());
+    registerCustomer({
+      name: regName.trim(),
+      email: regEmail.trim(),
+      phone: regPhone.trim(),
+      password: regPassword,
+    });
   };
 
-  const handleForgotSubmit = (e: React.FormEvent) => {
+  const handleForgotSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!forgotEmail.trim() || !isValidEmail(forgotEmail.trim())) {
       setForgotError("Vui lòng cung cấp địa chỉ email hợp lệ đã đăng ký.");
       return;
     }
     setForgotError("");
-    showToast(
-      `Đã gửi liên kết đặt lại mật khẩu đến ${forgotEmail.trim()}! Vui lòng kiểm tra hộp thư.`,
-      "info"
-    );
+    try {
+      const { mailConfigured } = await api.forgotPassword(forgotEmail.trim());
+      showToast(
+        mailConfigured
+          ? "Nếu email đã đăng ký, liên kết đặt lại mật khẩu sẽ được gửi tới hộp thư (hiệu lực 30 phút)."
+          : "Máy chủ chưa cấu hình gửi email. Vui lòng liên hệ cửa hàng để được hỗ trợ.",
+        mailConfigured ? "info" : "warning"
+      );
+    } catch (err) {
+      setForgotError(err instanceof Error ? err.message : "Không gửi được yêu cầu.");
+      return;
+    }
     setForgotEmail("");
     setTab("login");
   };
@@ -127,14 +144,6 @@ export const AccountView: React.FC = () => {
             </p>
           </div>
           <div className="flex items-center gap-3 flex-wrap">
-            <button
-              type="button"
-              onClick={() => navigate("admin-login")}
-              className="px-4 py-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-primary hover:bg-surface-container font-label-md text-label-md font-medium flex items-center gap-1.5"
-            >
-              <span className="material-symbols-outlined text-[18px]">admin_panel_settings</span>
-              Cổng Quản trị (Admin)
-            </button>
             <button
               type="button"
               onClick={logoutCustomer}
@@ -165,7 +174,7 @@ export const AccountView: React.FC = () => {
                 <p className="text-3xl font-bold tabular-nums">{customer.points.toLocaleString("vi-VN")} điểm</p>
               </div>
               <p className="text-body-sm text-on-primary-container">
-                Ưu đãi đặc quyền: Giảm 10% mã <strong>MINH10</strong>, chỉnh sửa số đo may đo trọn đời miễn phí.
+                Ưu đãi đặc quyền: Giảm 10% mã <strong>MINH10</strong>.
               </p>
             </div>
 
@@ -178,7 +187,7 @@ export const AccountView: React.FC = () => {
             >
               <div className="flex items-center justify-between">
                 <h2 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
-                  Hồ Sơ Số Đo May Đo Cá Nhân
+                  Số Đo Cá Nhân
                 </h2>
                 <span className="material-symbols-outlined text-primary">straighten</span>
               </div>
@@ -211,7 +220,7 @@ export const AccountView: React.FC = () => {
                 type="submit"
                 className="w-full py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-colors"
               >
-                Lưu thông số may đo
+                Lưu số đo
               </button>
             </form>
           </div>
@@ -231,8 +240,11 @@ export const AccountView: React.FC = () => {
                   Đặt thêm mẫu mới
                 </button>
               </div>
-              <div className="divide-y divide-outline-variant/15">
-                {orders.slice(0, 4).map((ord) => (
+              <div className="divide-y divide-outline-variant/15 max-h-[420px] overflow-y-auto">
+                {orders.length === 0 && (
+                  <p className="py-3 text-body-sm text-outline">Quý khách chưa có đơn hàng nào.</p>
+                )}
+                {orders.map((ord) => (
                   <div
                     key={ord.id}
                     className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
@@ -250,9 +262,22 @@ export const AccountView: React.FC = () => {
                         {ord.date} • {ord.paymentLabel} • {ord.items.length} sản phẩm
                       </p>
                     </div>
-                    <span className="font-title-md font-bold text-on-surface tabular-nums">
-                      {formatVND(ord.total)}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="font-title-md font-bold text-on-surface tabular-nums">
+                        {formatVND(ord.total)}
+                      </span>
+                      {ord.status === "Chờ xác nhận" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm(`Hủy đơn ${ord.id}?`)) cancelMyOrder(ord.id);
+                          }}
+                          className="px-3 py-1 rounded border border-error text-error text-caption font-semibold hover:bg-error/10"
+                        >
+                          Hủy đơn
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { useStore } from "../../context/StoreContext";
 import { Product, ProductCategoryKey } from "../../types";
 import { SafeImage } from "../common/SafeImage";
+import { VariantStockTable, variantKey } from "./VariantStockTable";
 
 export const AdminProductsView: React.FC = () => {
   const { products, updateProduct, deleteProducts, navigate, showToast, searchQuery } = useStore();
@@ -12,11 +13,11 @@ export const AdminProductsView: React.FC = () => {
   const [sortField, setSortField] = useState<"price" | "stock" | null>(null);
   const [sortAsc, setSortAsc] = useState(true);
 
-  const [selectedIds, setSelectedIds] = useState<string[]>(["P01", "P02", "P03"]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState("");
-  const [editStock, setEditStock] = useState("");
+  const [editStocks, setEditStocks] = useState<Record<string, number>>({});
 
   const [deleteTargetIds, setDeleteTargetIds] = useState<string[] | null>(null);
 
@@ -84,18 +85,22 @@ export const AdminProductsView: React.FC = () => {
     setEditingProduct(p);
     setEditName(p.name);
     setEditPrice(String(p.price));
-    setEditStock(String(p.stock));
+    setEditStocks(Object.fromEntries(p.variants.map((v) => [variantKey(v.size, v.color), v.stock])));
   };
 
   const saveQuickEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
     const priceNum = Number(editPrice.replace(/\D/g, "")) || editingProduct.price;
-    const stockNum = Math.max(0, Number(editStock) || 0);
+    // Chỉ gửi biến thể đã sửa để không ghi đè tồn kho vừa thay đổi do có đơn mới
+    const changed = editingProduct.variants
+      .map((v) => ({ ...v, stock: editStocks[variantKey(v.size, v.color)] ?? v.stock, before: v.stock }))
+      .filter((v) => v.stock !== v.before)
+      .map(({ size, color, stock }) => ({ size, color, stock }));
     updateProduct(editingProduct.id, {
       name: editName.trim() || editingProduct.name,
       price: priceNum,
-      stock: stockNum,
+      ...(changed.length ? { variants: changed } : {}),
     });
     setEditingProduct(null);
   };
@@ -106,27 +111,6 @@ export const AdminProductsView: React.FC = () => {
       if (target) updateProduct(id, { active: !target.active });
     });
     showToast(`Đã cập nhật trạng thái cho ${selectedIds.length} sản phẩm.`, "success");
-  };
-
-  const handleExportCSV = () => {
-    const headers = ["SKU", "TenSanPham", "DanhMuc", "GiaBan", "TonKho", "TrangThai"];
-    const rows = filteredProducts.map((p) => [
-      p.sku,
-      `"${p.name}"`,
-      `"${p.categoryLabel}"`,
-      p.price,
-      p.stock,
-      p.active ? "DangBan" : "TamAn",
-    ]);
-    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "km-fashion-products.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast("Đã xuất danh sách sản phẩm (.csv).", "success");
   };
 
   const categoryOptions: Array<{ value: ProductCategoryKey | ""; label: string }> = [
@@ -233,14 +217,6 @@ export const AdminProductsView: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-space-xs sm:gap-space-sm flex-wrap self-end lg:self-center">
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              className="h-10 px-space-md rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container-high transition-colors flex items-center gap-1.5 font-label-md text-label-md font-medium"
-            >
-              <span className="material-symbols-outlined text-[18px]">file_download</span>
-              <span>Xuất danh sách</span>
-            </button>
             <button
               type="button"
               onClick={() => navigate("admin-add-product")}
@@ -542,7 +518,7 @@ export const AdminProductsView: React.FC = () => {
                   className="w-full h-10 px-3 rounded-lg bg-surface-container-low text-body-md text-on-surface focus:ring-1 focus:ring-primary outline-none"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div>
                 <div className="space-y-1">
                   <label className="font-label-md text-label-md font-medium text-on-surface">
                     Giá bán (VNĐ)
@@ -554,18 +530,15 @@ export const AdminProductsView: React.FC = () => {
                     className="w-full h-10 px-3 rounded-lg bg-surface-container-low text-body-md text-on-surface focus:ring-1 focus:ring-primary outline-none"
                   />
                 </div>
-                <div className="space-y-1">
-                  <label className="font-label-md text-label-md font-medium text-on-surface">
-                    Số lượng tồn kho
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={editStock}
-                    onChange={(e) => setEditStock(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg bg-surface-container-low text-body-md text-on-surface focus:ring-1 focus:ring-primary outline-none"
-                  />
-                </div>
+              </div>
+              <div className="space-y-1">
+                <span className="font-label-md text-label-md font-medium text-on-surface">Tồn kho từng size / màu</span>
+                <VariantStockTable
+                  sizes={editingProduct.sizes}
+                  colors={editingProduct.colors.map((c) => c.name)}
+                  stocks={editStocks}
+                  onChange={(key, n) => setEditStocks((prev) => ({ ...prev, [key]: n }))}
+                />
               </div>
             </div>
 

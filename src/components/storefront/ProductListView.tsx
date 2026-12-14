@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useStore } from "../../context/StoreContext";
-import { formatVND } from "../../data/mockData";
-import { ProductCategoryKey } from "../../types";
+import { formatVND } from "../../utils/format";
+import { Product, ProductCategoryKey } from "../../types";
+import { api, ProductPage } from "../../api";
 import { SafeImage } from "../common/SafeImage";
 
 const CATEGORY_OPTIONS: Array<{
@@ -28,6 +30,10 @@ const COLOR_SWATCHES = [
   { name: "Nâu đất", hex: "#755940", matchText: "Nâu" },
 ];
 
+const MAX_PRICE = 3500000;
+const SORT_KEYS = ["newest", "price-asc", "price-desc", "rating", "bestseller"];
+const PAGE_SIZES = [8, 16, 24];
+
 export const ProductListView: React.FC = () => {
   const {
     products,
@@ -36,24 +42,70 @@ export const ProductListView: React.FC = () => {
     navigate,
     addToCart,
     openQuickView,
+    openProductPage,
     wishlist,
     toggleWishlist,
     showToast,
   } = useStore();
 
-  const [selectedCategory, setSelectedCategory] = useState<
-    "all" | ProductCategoryKey
-  >("all");
-  const [minPrice, setMinPrice] = useState(0);
-  const [maxPrice, setMaxPrice] = useState(3500000);
-  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<
-    "newest" | "price-asc" | "price-desc" | "rating" | "bestseller"
-  >("newest");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(8);
+
+  // Mọi điều kiện lọc nằm trên URL để chia sẻ được link và dùng được nút Back
+  const [params, setParams] = useSearchParams();
+  const num = (key: string, fallback: number) => {
+    const n = Number(params.get(key));
+    return params.get(key) && Number.isFinite(n) && n >= 0 ? n : fallback;
+  };
+  const selectedCategory = CATEGORY_OPTIONS.find((c) => c.key === params.get("category"))?.key || "all";
+  const minPrice = num("min", 0);
+  const maxPrice = num("max", MAX_PRICE);
+  const selectedSizes = (params.get("size") || "").split(",").filter(Boolean);
+  const selectedColor =
+    COLOR_SWATCHES.find((c) => c.matchText.toLowerCase() === params.get("color"))?.name || null;
+  const sortBy = SORT_KEYS.find((k) => k === params.get("sort")) || "newest";
+  const pageSize = PAGE_SIZES.find((n) => n === num("limit", 8)) || 8;
+
+  /** Đổi điều kiện lọc; giá trị null là bỏ khỏi URL. Đổi bộ lọc thì về trang 1. */
+  const updateParams = (patch: Record<string, string | number | null>, replace = false) => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (!("page" in patch)) next.delete("page");
+        for (const [k, v] of Object.entries(patch)) {
+          if (v === null || v === "") next.delete(k);
+          else next.set(k, String(v));
+        }
+        return next;
+      },
+      { replace }
+    );
+  };
+  const setCategory = (key: string) => updateParams({ category: key === "all" ? null : key });
+  // Ô giá giữ giá trị đang gõ, ngừng gõ 300ms mới đưa lên URL
+  const [priceDraft, setPriceDraft] = useState({ min: minPrice, max: maxPrice });
+  useEffect(() => setPriceDraft({ min: minPrice, max: maxPrice }), [minPrice, maxPrice]);
+  useEffect(() => {
+    if (priceDraft.min === minPrice && priceDraft.max === maxPrice) return;
+    const timer = setTimeout(
+      () =>
+        updateParams(
+          { min: priceDraft.min > 0 ? priceDraft.min : null, max: priceDraft.max === MAX_PRICE ? null : priceDraft.max },
+          true
+        ),
+      300
+    );
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [priceDraft]);
+  const setMinPrice = (min: number) => setPriceDraft((d) => ({ ...d, min }));
+  const setMaxPrice = (max: number) => setPriceDraft((d) => ({ ...d, max }));
+  const setSizes = (sizes: string[]) => updateParams({ size: sizes.join(",") });
+  const setColor = (name: string | null) =>
+    updateParams({ color: COLOR_SWATCHES.find((c) => c.name === name)?.matchText.toLowerCase() || null });
+  const setPage = (n: number) => {
+    updateParams({ page: n > 1 ? n : null });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const activeProducts = useMemo(
     () => products.filter((p) => p.active),
@@ -68,91 +120,49 @@ export const ProductListView: React.FC = () => {
     return counts;
   }, [activeProducts]);
 
-  const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const list = activeProducts.filter((p) => {
-      if (selectedCategory !== "all" && p.category !== selectedCategory) {
-        return false;
-      }
-      if (p.price < minPrice || p.price > maxPrice) return false;
-      if (
-        selectedSizes.length > 0 &&
-        !selectedSizes.some((sz) => p.sizes.includes(sz))
-      ) {
-        return false;
-      }
-      if (selectedColor) {
-        const swatch = COLOR_SWATCHES.find((c) => c.name === selectedColor);
-        const matchWord = swatch?.matchText.toLowerCase() || "";
-        const hasColor = p.colors.some(
-          (c) =>
-            c.name.toLowerCase().includes(matchWord) ||
-            c.hex.toLowerCase() === swatch?.hex.toLowerCase()
-        );
-        if (!hasColor) return false;
-      }
-      if (q) {
-        const haystack =
-          `${p.name} ${p.sku} ${p.material} ${p.categoryLabel} ${p.description}`.toLowerCase();
-        if (!haystack.includes(q)) return false;
-      }
-      return true;
-    });
+  // Lọc, sắp xếp, phân trang ở server (GET /api/products)
+  const query = params.toString();
+  const [result, setResult] = useState<ProductPage | null>(null);
+  const [loadError, setLoadError] = useState("");
 
-    return [...list].sort((a, b) => {
-      switch (sortBy) {
-        case "price-asc":
-          return a.price - b.price;
-        case "price-desc":
-          return b.price - a.price;
-        case "rating":
-          return b.rating - a.rating || b.reviewCount - a.reviewCount;
-        case "bestseller":
-          return b.soldCount - a.soldCount;
-        default:
-          return b.createdAt.localeCompare(a.createdAt);
-      }
-    });
-  }, [
-    activeProducts,
-    searchQuery,
-    selectedCategory,
-    minPrice,
-    maxPrice,
-    selectedSizes,
-    selectedColor,
-    sortBy,
-  ]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      api
+        .listProducts(query, ctrl.signal)
+        .then((r) => {
+          setResult(r);
+          setLoadError("");
+        })
+        .catch((err) => {
+          if (ctrl.signal.aborted) return;
+          setLoadError(err instanceof Error ? err.message : "Không tải được danh sách sản phẩm.");
+        });
+    }, 120);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [query, products]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const paginated = filteredProducts.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  );
+  const paginated: Product[] = result?.items || [];
+  const total = result?.total ?? 0;
+  const totalPages = result?.totalPages ?? 1;
+  const safePage = result?.page ?? 1;
 
-  const toggleSize = (sz: string) => {
-    setPage(1);
-    setSelectedSizes((prev) =>
-      prev.includes(sz) ? prev.filter((s) => s !== sz) : [...prev, sz]
-    );
-  };
+  const toggleSize = (sz: string) =>
+    setSizes(selectedSizes.includes(sz) ? selectedSizes.filter((s) => s !== sz) : [...selectedSizes, sz]);
 
   const resetAllFilters = () => {
-    setSelectedCategory("all");
-    setMinPrice(0);
-    setMaxPrice(3500000);
-    setSelectedSizes([]);
-    setSelectedColor(null);
     setSearchQuery("");
-    setPage(1);
+    setParams({});
     showToast("Đã đặt lại toàn bộ tiêu chí lọc.", "info");
   };
 
   const hasActiveFilters =
     selectedCategory !== "all" ||
     minPrice > 0 ||
-    maxPrice < 3500000 ||
+    maxPrice !== MAX_PRICE ||
     selectedSizes.length > 0 ||
     selectedColor !== null ||
     searchQuery.trim() !== "";
@@ -238,8 +248,7 @@ export const ProductListView: React.FC = () => {
                         key={cat.key}
                         type="button"
                         onClick={() => {
-                          setSelectedCategory(cat.key);
-                          setPage(1);
+                          setCategory(cat.key);
                         }}
                         className={`w-full flex items-center justify-between p-2 rounded-lg transition-colors text-left ${
                           active
@@ -291,10 +300,9 @@ export const ProductListView: React.FC = () => {
                   min={0}
                   max={3500000}
                   step={50000}
-                  value={maxPrice}
+                  value={priceDraft.max}
                   onChange={(e) => {
                     setMaxPrice(Number(e.target.value));
-                    setPage(1);
                   }}
                   className="w-full accent-primary cursor-pointer"
                 />
@@ -306,12 +314,11 @@ export const ProductListView: React.FC = () => {
                     <input
                       type="number"
                       min={0}
-                      max={maxPrice}
+                      max={priceDraft.max}
                       step={50000}
-                      value={minPrice}
+                      value={priceDraft.min}
                       onChange={(e) => {
                         setMinPrice(Number(e.target.value) || 0);
-                        setPage(1);
                       }}
                       className="bg-transparent text-body-sm font-medium text-on-surface outline-none w-full tabular-nums"
                     />
@@ -322,13 +329,12 @@ export const ProductListView: React.FC = () => {
                     </span>
                     <input
                       type="number"
-                      min={minPrice}
+                      min={priceDraft.min}
                       max={5000000}
                       step={50000}
-                      value={maxPrice}
+                      value={priceDraft.max}
                       onChange={(e) => {
-                        setMaxPrice(Number(e.target.value) || 3500000);
-                        setPage(1);
+                        setMaxPrice(Number(e.target.value) || MAX_PRICE);
                       }}
                       className="bg-transparent text-body-sm font-medium text-on-surface outline-none w-full tabular-nums"
                     />
@@ -380,8 +386,7 @@ export const ProductListView: React.FC = () => {
                         type="button"
                         title={swatch.name}
                         onClick={() => {
-                          setSelectedColor(active ? null : swatch.name);
-                          setPage(1);
+                          setColor(active ? null : swatch.name);
                         }}
                         style={{ backgroundColor: swatch.hex }}
                         className={`w-7 h-7 rounded-full flex items-center justify-center shadow-sm border border-outline-variant/40 transition-transform hover:scale-105 ${
@@ -411,7 +416,7 @@ export const ProductListView: React.FC = () => {
                   type="button"
                   onClick={() =>
                     showToast(
-                      `Đang hiển thị ${filteredProducts.length} thiết kế phù hợp.`,
+                      `Đang hiển thị ${total} thiết kế phù hợp.`,
                       "info"
                     )
                   }
@@ -420,7 +425,7 @@ export const ProductListView: React.FC = () => {
                   <span className="material-symbols-outlined text-[18px]">
                     filter_alt
                   </span>
-                  <span>Áp dụng bộ lọc ({filteredProducts.length})</span>
+                  <span>Áp dụng bộ lọc ({total})</span>
                 </button>
                 <button
                   type="button"
@@ -445,7 +450,7 @@ export const ProductListView: React.FC = () => {
                   </span>{" "}
                   trong số{" "}
                   <span className="font-semibold">
-                    {filteredProducts.length}
+                    {total}
                   </span>{" "}
                   thiết kế
                 </span>
@@ -463,7 +468,7 @@ export const ProductListView: React.FC = () => {
                   <select
                     value={sortBy}
                     onChange={(e) =>
-                      setSortBy(e.target.value as typeof sortBy)
+                      updateParams({ sort: e.target.value === "newest" ? null : e.target.value })
                     }
                     className="appearance-none bg-surface-container-low hover:bg-surface-container text-on-surface font-body-sm text-body-sm py-2 pl-3.5 pr-9 rounded border-0 outline-none cursor-pointer focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary"
                   >
@@ -538,7 +543,7 @@ export const ProductListView: React.FC = () => {
                     }
                     <button
                       type="button"
-                      onClick={() => setSelectedCategory("all")}
+                      onClick={() => setCategory("all")}
                       className="hover:text-error flex items-center"
                     >
                       <span className="material-symbols-outlined text-[14px]">
@@ -552,7 +557,7 @@ export const ProductListView: React.FC = () => {
                     Size: {selectedSizes.join(", ")}
                     <button
                       type="button"
-                      onClick={() => setSelectedSizes([])}
+                      onClick={() => setSizes([])}
                       className="hover:text-error flex items-center"
                     >
                       <span className="material-symbols-outlined text-[14px]">
@@ -566,7 +571,7 @@ export const ProductListView: React.FC = () => {
                     Màu: {selectedColor}
                     <button
                       type="button"
-                      onClick={() => setSelectedColor(null)}
+                      onClick={() => setColor(null)}
                       className="hover:text-error flex items-center"
                     >
                       <span className="material-symbols-outlined text-[14px]">
@@ -575,15 +580,14 @@ export const ProductListView: React.FC = () => {
                     </button>
                   </span>
                 )}
-                {(minPrice > 0 || maxPrice < 3500000) && (
+                {(minPrice > 0 || maxPrice !== MAX_PRICE) && (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container-high text-primary font-body-sm text-body-sm">
                     Giá: {Math.round(minPrice / 1000)}k –{" "}
                     {Math.round(maxPrice / 1000)}k
                     <button
                       type="button"
                       onClick={() => {
-                        setMinPrice(0);
-                        setMaxPrice(3500000);
+                        updateParams({ min: null, max: null });
                       }}
                       className="hover:text-error flex items-center"
                     >
@@ -604,7 +608,11 @@ export const ProductListView: React.FC = () => {
             )}
 
             {/* Empty State or Product Grid/List */}
-            {paginated.length === 0 ? (
+            {loadError ? (
+              <p role="alert" className="p-space-xl text-center text-error bg-surface-container-lowest rounded-xl">{loadError}</p>
+            ) : !result ? (
+              <p className="p-space-xl text-center text-on-surface-variant">Đang tải sản phẩm…</p>
+            ) : paginated.length === 0 ? (
               <div className="w-full bg-surface-container-lowest p-space-xl rounded-xl shadow-sm flex flex-col items-center justify-center text-center space-y-space-md">
                 <div className="w-20 h-20 rounded-full bg-surface-container-low flex items-center justify-center text-outline">
                   <span className="material-symbols-outlined text-[36px]">
@@ -676,7 +684,7 @@ export const ProductListView: React.FC = () => {
                             {product.categoryLabel}
                           </span>
                           <h3
-                            onClick={() => openQuickView(product)}
+                            onClick={() => openProductPage(product.id)}
                             className="font-title-md text-title-md text-on-surface font-medium group-hover:text-primary transition-colors line-clamp-1 cursor-pointer"
                           >
                             {product.name}
@@ -748,7 +756,7 @@ export const ProductListView: React.FC = () => {
                         </span>
                       </div>
                       <h3
-                        onClick={() => openQuickView(product)}
+                        onClick={() => openProductPage(product.id)}
                         className="font-headline-sm text-headline-sm font-medium text-on-surface hover:text-primary cursor-pointer"
                       >
                         {product.name}
@@ -797,14 +805,14 @@ export const ProductListView: React.FC = () => {
                   <strong className="text-on-surface">{totalPages}</strong> trang
                 </span>
                 <span className="text-outline">•</span>
-                <span>Tổng cộng {filteredProducts.length} kết quả</span>
+                <span>Tổng cộng {total} kết quả</span>
               </div>
 
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   disabled={safePage <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  onClick={() => setPage(Math.max(1, safePage - 1))}
                   className="w-8 h-8 rounded flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <span className="material-symbols-outlined text-[16px]">
@@ -831,7 +839,7 @@ export const ProductListView: React.FC = () => {
                 <button
                   type="button"
                   disabled={safePage >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  onClick={() => setPage(Math.min(totalPages, safePage + 1))}
                   className="w-8 h-8 rounded flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <span className="material-symbols-outlined text-[16px]">
@@ -841,8 +849,7 @@ export const ProductListView: React.FC = () => {
                 <select
                   value={pageSize}
                   onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setPage(1);
+                    updateParams({ limit: e.target.value === "8" ? null : e.target.value });
                   }}
                   className="ml-2 bg-surface-container-low hover:bg-surface-container text-on-surface font-body-sm py-1.5 px-2.5 rounded outline-none cursor-pointer"
                 >

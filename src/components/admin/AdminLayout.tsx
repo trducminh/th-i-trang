@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useStore } from "../../context/StoreContext";
-import { AppView } from "../../types";
+import { NavView } from "../../types";
+import { canAccess } from "../../utils/adminAccess";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -21,14 +22,18 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
-  const navItems: Array<{ target: AppView; icon: string; label: string }> = [
+  const navItems = ([
     { target: "admin-dashboard", icon: "dashboard", label: "Tổng quan" },
+    { target: "admin-orders", icon: "receipt_long", label: "Quản lý đơn hàng" },
     { target: "admin-products", icon: "inventory_2", label: "Quản lý sản phẩm" },
     { target: "admin-add-product", icon: "add_circle", label: "Thêm sản phẩm" },
+    { target: "admin-coupons", icon: "sell", label: "Mã giảm giá" },
     { target: "admin-settings", icon: "manage_accounts", label: "Tài khoản admin" },
-  ];
+  ] as Array<{ target: NavView; icon: string; label: string }>).filter((item) =>
+    canAccess(currentAdmin, item.target)
+  );
 
-  const handleNav = (target: AppView) => {
+  const handleNav = (target: NavView) => {
     navigate(target);
     setMobileMenuOpen(false);
   };
@@ -205,6 +210,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
           <div className="flex items-center gap-space-md">
             {/* Notifications Popover */}
+            {canAccess(currentAdmin, "admin-orders") && (
             <div className="relative">
               <button
                 type="button"
@@ -263,6 +269,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 </div>
               )}
             </div>
+            )}
 
             {/* Admin Profile Dropdown */}
             <div className="relative">

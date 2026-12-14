@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useStore } from "../../context/StoreContext";
 
 export const StoreFooter: React.FC = () => {
-  const { navigate, showToast } = useStore();
+  const { showToast } = useStore();
   const [newsletterEmail, setNewsletterEmail] = useState("");
 
   const handleSubscribe = (e: React.FormEvent) => {
@@ -38,18 +38,6 @@ export const StoreFooter: React.FC = () => {
               Thương hiệu thời trang cao cấp thanh lịch hiện đại. Tôn vinh nét
               đẹp chuẩn mực qua từng thiết kế sang trọng và bền vững.
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-block px-space-sm py-space-xs bg-surface-container-highest text-primary font-label-sm text-label-sm uppercase rounded tracking-wider font-semibold">
-                • K&amp;M FASHION EXPERIENCE
-              </span>
-              <button
-                type="button"
-                onClick={() => navigate("admin-login")}
-                className="text-caption font-caption text-outline hover:text-primary underline underline-offset-4 transition-colors"
-              >
-                Admin Portal
-              </button>
-            </div>
           </div>
 
           {/* Col 2: Address & Hotline */}
@@ -62,7 +50,7 @@ export const StoreFooter: React.FC = () => {
                 <span className="material-symbols-outlined text-secondary text-[18px] mt-0.5">
                   location_on
                 </span>
-                <span>128 Hai Bà Trưng, P. Đa Kao, Q.1, TP.HCM</span>
+                <span>43 Dạ Nam, Phường 3, Quận 8, TP. Hồ Chí Minh</span>
               </p>
               <p className="flex items-center gap-space-xs">
                 <span className="material-symbols-outlined text-secondary text-[18px]">
@@ -132,7 +120,7 @@ export const StoreFooter: React.FC = () => {
           {/* Col 4: Newsletter */}
           <div className="space-y-space-md">
             <h4 className="font-title-md text-title-md text-on-surface font-semibold">
-              Đăng ký &amp; Kết nối
+              Đăng ký nhận tin
             </h4>
             <p className="font-body-sm text-body-sm text-on-surface-variant">
               Đăng ký nhận bản tin thời trang để nhận ngay ưu đãi 10% cho đơn
@@ -158,47 +146,6 @@ export const StoreFooter: React.FC = () => {
                 Gửi
               </button>
             </form>
-            <div className="flex items-center gap-space-md pt-space-xs text-on-surface-variant">
-              <button
-                type="button"
-                aria-label="Facebook"
-                onClick={() =>
-                  showToast("Kết nối cộng đồng K&M Fashion trên Facebook.", "info")
-                }
-                className="p-space-xs hover:text-primary transition-colors"
-              >
-                <span className="material-symbols-outlined text-[20px]">
-                  public
-                </span>
-              </button>
-              <button
-                type="button"
-                aria-label="Instagram"
-                onClick={() =>
-                  showToast(
-                    "Theo dõi @kmfashion.atelier trên Instagram.",
-                    "info"
-                  )
-                }
-                className="p-space-xs hover:text-primary transition-colors"
-              >
-                <span className="material-symbols-outlined text-[20px]">
-                  photo_camera
-                </span>
-              </button>
-              <button
-                type="button"
-                aria-label="TikTok"
-                onClick={() =>
-                  showToast("Khám phá video hậu trường Atelier K&M.", "info")
-                }
-                className="p-space-xs hover:text-primary transition-colors"
-              >
-                <span className="material-symbols-outlined text-[20px]">
-                  play_circle
-                </span>
-              </button>
-            </div>
           </div>
         </div>
 
