@@ -7,6 +7,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { createApiApp } from "../server/app";
 import { pool } from "../server/db";
 import { signResetToken } from "../server/auth";
+import { TEST_ADMIN_PASSWORD, TEST_CUSTOMER_PASSWORD } from "./credentials";
 
 const app = createApiApp();
 const anon = () => request.agent(app);
@@ -41,11 +42,11 @@ let stylistAdmin: request.Agent;
 let customer: request.Agent;
 
 beforeAll(async () => {
-  superAdmin = await login("admins", "admin@kmfashion.vn", "Admin@123");
-  ordersAdmin = await login("admins", "bao.orders@kmfashion.vn", "Admin@123");
-  inventoryAdmin = await login("admins", "lananh.inventory@kmfashion.vn", "Admin@123");
-  stylistAdmin = await login("admins", "thaovy.stylist@kmfashion.vn", "Admin@123");
-  customer = await login("customers", "baongoc@gmail.com", "Khachhang@123");
+  superAdmin = await login("admins", "admin@kmfashion.vn", TEST_ADMIN_PASSWORD);
+  ordersAdmin = await login("admins", "bao.orders@kmfashion.vn", TEST_ADMIN_PASSWORD);
+  inventoryAdmin = await login("admins", "lananh.inventory@kmfashion.vn", TEST_ADMIN_PASSWORD);
+  stylistAdmin = await login("admins", "thaovy.stylist@kmfashion.vn", TEST_ADMIN_PASSWORD);
+  customer = await login("customers", "baongoc@gmail.com", TEST_CUSTOMER_PASSWORD);
 });
 
 afterAll(async () => {
@@ -112,7 +113,7 @@ describe("xác thực và phân quyền", () => {
     expect(a.body.admin.roleKey).toBe("super_admin");
   });
   it("cookie là httpOnly", async () => {
-    const res = await anon().post("/api/customers/login").send({ email: "baongoc@gmail.com", password: "Khachhang@123" });
+    const res = await anon().post("/api/customers/login").send({ email: "baongoc@gmail.com", password: TEST_CUSTOMER_PASSWORD });
     expect(String(res.headers["set-cookie"])).toMatch(/km_customer=.*HttpOnly/i);
   });
   it("sai mật khẩu khách trả 401", async () => {
@@ -144,7 +145,7 @@ describe("xác thực và phân quyền", () => {
     const created = await superAdmin.post("/api/admins").send({ name: "Tạm", email: "tam@kmfashion.vn", roleKey: "orders" });
     expect(created.status).toBe(201);
     const id = created.body.admin.id;
-    expect((await anon().post("/api/admins/login").send({ email: "tam@kmfashion.vn", password: "Admin@123" })).status).toBe(401);
+    expect((await anon().post("/api/admins/login").send({ email: "tam@kmfashion.vn", password: TEST_ADMIN_PASSWORD })).status).toBe(401);
     const token = new URL(created.body.inviteUrl).searchParams.get("token");
     expect((await anon().post("/api/password/reset").send({ token, password: "ngan" })).status).toBe(400);
     expect((await anon().post("/api/password/reset").send({ token, password: "TamThoi@1" })).body.kind).toBe("admin");
@@ -187,9 +188,9 @@ describe("xác thực và phân quyền", () => {
     expect((await superAdmin.delete("/api/admins/adm-1")).status).toBe(403);
   });
   it("đổi mật khẩu cần mật khẩu cũ", async () => {
-    const agent = await login("admins", "thaovy.stylist@kmfashion.vn", "Admin@123");
+    const agent = await login("admins", "thaovy.stylist@kmfashion.vn", TEST_ADMIN_PASSWORD);
     expect((await agent.post("/api/admins/me/password").send({ oldPassword: "sai", newPassword: "MoiMoi@2026" })).status).toBe(400);
-    expect((await agent.post("/api/admins/me/password").send({ oldPassword: "Admin@123", newPassword: "MoiMoi@2026" })).status).toBe(200);
+    expect((await agent.post("/api/admins/me/password").send({ oldPassword: TEST_ADMIN_PASSWORD, newPassword: "MoiMoi@2026" })).status).toBe(200);
     await login("admins", "thaovy.stylist@kmfashion.vn", "MoiMoi@2026");
   });
   it("đăng ký lưu mật khẩu bcrypt và kiểm tra email", async () => {

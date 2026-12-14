@@ -1,3 +1,4 @@
+import { TEST_ADMIN_PASSWORD, TEST_CUSTOMER_PASSWORD } from "../credentials";
 import { expect, test, type Page } from "@playwright/test";
 
 const addFromPage = async (page: Page, path: string) => {
@@ -9,14 +10,15 @@ const addFromPage = async (page: Page, path: string) => {
 const loginCustomer = async (page: Page) => {
   await page.goto("/tai-khoan");
   await page.getByPlaceholder("Nhập email hoặc tên đăng nhập...").fill("baongoc@gmail.com");
-  await page.locator('input[type="password"]').first().fill("Khachhang@123");
+  await page.locator('input[type="password"]').first().fill(TEST_CUSTOMER_PASSWORD);
   await page.locator('input[type="password"]').first().press("Enter");
   await expect(page.getByRole("heading", { name: /Xin chào/ })).toBeVisible();
 };
 
 const loginAdmin = async (page: Page, path: string) => {
   await page.goto(path);
-  await page.locator('input[type="password"]').fill("Admin@123");
+  await page.getByPlaceholder(/Nhập email hoặc tên đăng nhập quản trị/).fill("admin@kmfashion.vn");
+  await page.locator('input[type="password"]').fill(TEST_ADMIN_PASSWORD);
   await page.getByRole("button", { name: /Đăng nhập Quản trị/ }).click();
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole("button", { name: /Tài khoản admin/ })).toBeVisible();
@@ -66,7 +68,7 @@ test("khách phải đăng nhập mới đặt được hàng, giỏ giữ nguy�
   await page.getByRole("radio", { name: /Ví điện tử/ }).check();
   await page.getByRole("button", { name: "Đăng nhập để đặt hàng" }).click();
   await page.getByPlaceholder("Email hoặc số điện thoại").fill("baongoc@gmail.com");
-  await page.getByPlaceholder("Mật khẩu", { exact: true }).fill("Khachhang@123");
+  await page.getByPlaceholder("Mật khẩu", { exact: true }).fill(TEST_CUSTOMER_PASSWORD);
   await page.getByRole("button", { name: "Đăng Nhập", exact: true }).click();
   await page.getByRole("button", { name: /Tiến hành đặt hàng/ }).click();
   const fields = page.locator("main form").getByRole("textbox");
@@ -158,7 +160,7 @@ test("thêm hàng rồi đăng nhập ngay, không tải lại trang, không m�
   await addFromPage(page, "/san-pham/P09");
   await page.getByTitle("Tài khoản cá nhân").click();
   await page.getByPlaceholder("Email hoặc số điện thoại").fill("baongoc@gmail.com");
-  await page.getByPlaceholder("Mật khẩu", { exact: true }).fill("Khachhang@123");
+  await page.getByPlaceholder("Mật khẩu", { exact: true }).fill(TEST_CUSTOMER_PASSWORD);
   await page.getByRole("button", { name: "Đăng Nhập", exact: true }).click();
   await expect
     .poll(async () => JSON.stringify(await (await page.request.get("/api/customers/me/cart")).json()))

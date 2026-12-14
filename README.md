@@ -7,7 +7,7 @@ Website bán thời trang: React 19 + Vite + Tailwind 4 (giao diện), Express +
 1. Cài Node.js 20+ và MySQL 8.
 2. Tạo database: mở MySQL Workbench, chạy lần lượt
    - `database/schema_web_thoi_trang_ai.sql`
-   - `database/du_lieu_web_thoi_trang_ai.sql`
+   - `database/du_lieu_web_thoi_trang_ai.sql` (đặt mật khẩu trước, xem [Tài khoản mẫu](#tài-khoản-mẫu))
 3. Cài thư viện:
    ```bash
    npm install --legacy-peer-deps
@@ -42,17 +42,15 @@ Website bán thời trang: React 19 + Vite + Tailwind 4 (giao diện), Express +
 4. Thư mục `uploads/` chứa ảnh tải lên, cần được giữ lại giữa các lần triển khai.
 5. Đổi mật khẩu các tài khoản demo và đặt `PAYMENT_SIMULATION=off` nếu bán hàng thật.
 
-## Tài khoản demo
+## Tài khoản mẫu
 
-| Vai trò | Email | Mật khẩu |
-|---|---|---|
-| Super Admin | admin@kmfashion.vn | Admin@123 |
-| Quản lý kho | lananh.inventory@kmfashion.vn | Admin@123 |
-| Nhân viên đơn hàng | bao.orders@kmfashion.vn | Admin@123 |
-| Tư vấn viên | thaovy.stylist@kmfashion.vn | Admin@123 |
-| Khách hàng | baongoc@gmail.com | Khachhang@123 |
+Mật khẩu không lưu trong mã nguồn. Trước khi chạy file dữ liệu mẫu, đặt mật khẩu trong cùng cửa sổ query:
 
-Mật khẩu mẫu lưu SHA-256; lần đăng nhập đầu tiên server tự đổi sang bcrypt.
+```sql
+SET @mk_quan_tri = '<mật khẩu tự chọn>', @mk_khach_hang = '<mật khẩu tự chọn>';
+```
+
+Bỏ qua bước này thì tài khoản mẫu nhận mật khẩu ngẫu nhiên, không đăng nhập được. Mật khẩu nạp vào dạng SHA-256; lần đăng nhập đầu tiên server tự đổi sang bcrypt.
 
 ## Cấu trúc
 
