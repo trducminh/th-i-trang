@@ -8,14 +8,17 @@
 -- MySQL Workbench và bấm Execute (⚡). Nếu lỗi giữa chừng, toàn bộ
 -- dữ liệu sẽ không được lưu (đã bọc trong transaction).
 --
--- Tài khoản demo:
---   Quản trị: admin@kmfashion.vn / Admin@123
---   Khách hàng: baongoc@gmail.com / Khachhang@123
---   (mật khẩu lưu dạng SHA-256: SHA2('...', 256))
+-- Mật khẩu tài khoản mẫu: KHÔNG ghi vào file này. Trước khi nạp, tự đặt
+-- trong cùng cửa sổ query (cùng kết nối):
+--   SET @mk_quan_tri = '<mật khẩu tự chọn>', @mk_khach_hang = '<mật khẩu tự chọn>';
+-- Bỏ qua thì tài khoản mẫu nhận mật khẩu ngẫu nhiên, không đăng nhập được.
 -- =====================================================
 
 SET NAMES utf8mb4;
 USE web_thoi_trang_ai;
+
+SET @mk_quan_tri = IFNULL(@mk_quan_tri, UUID());
+SET @mk_khach_hang = IFNULL(@mk_khach_hang, UUID());
 
 -- Nếu bảng san_pham CHƯA có cột ma_thuong_hieu, bỏ comment 2 lệnh dưới:
 -- ALTER TABLE san_pham ADD COLUMN ma_thuong_hieu INT NULL AFTER ma_danh_muc;
@@ -49,25 +52,25 @@ INSERT INTO danh_muc (ma_danh_muc, ma_danh_muc_cha, ten_danh_muc, mo_ta, thu_tu_
   (8, 2, 'Túi Xách Da Mộc', 'Túi xách da bò thuộc thảo mộc', 3, 1),
   (9, 2, 'Phụ Kiện Khác', 'Thắt lưng, cà vạt, khăn lụa, giày da', 4, 1);
 
--- Tài khoản quản trị — mật khẩu demo: Admin@123 (lưu SHA-256) (4 dòng)
+-- Tài khoản quản trị (mật khẩu lưu SHA-256) (4 dòng)
 INSERT INTO tai_khoan_quan_tri (ma_quan_tri, ho_ten, email, mat_khau, vai_tro, anh_dai_dien, trang_thai_hoat_dong) VALUES
-  ('adm-1', 'Minh Hoàng', 'admin@kmfashion.vn', SHA2('Admin@123', 256), 'Super Admin', 'https://lh3.googleusercontent.com/aida-public/AB6AXuBsHuNaB7khUqQAeI3uIGqltBNpwQ-0L9eioZqzoH6EyYwDaH3XMs4hfP5Dv0yAHKR8oKN7Pbn_5aed5mp9u_CSgSBBTU4_HSnvgh_MqjlNVrvruRsa0Na5Z8d4iTVlLAWnEyE-XEggB1RhW1R6om36XKQTtemcxB2aq1F3JgEortQf0az4eDzOsy164l4CkWHxkSnV5tRG78gGWe05q8jon3BrYPrUrav2egVCJpY7hsS-ZnM3VPjQsA', 1),
-  ('adm-2', 'Lan Anh', 'lananh.inventory@kmfashion.vn', SHA2('Admin@123', 256), 'Quan ly kho', 'https://lh3.googleusercontent.com/aida-public/AB6AXuCERAogKmKiR3mLr4Yp3ltDRlUECbhqPK7UtSWiUNCl2t3vaJ2P6nqBABJYNlBqPplxqR7WQhKn9n3mr89gX5zbb_ZrjbHrPB0yGKw7BevhRikUENInQv9Y0xgXqdbMajvExqrypcG4_Rjr28a9ZAzmZHawVpOX-VX-f_k_albAirin9QYIGXGxPBvjfzQ48T22WTKzECRCWHPnBy1xJknacS0VExlKcqSrRtKyfymIGM_-vS9zb11Www', 1),
-  ('adm-3', 'Quốc Bảo', 'bao.orders@kmfashion.vn', SHA2('Admin@123', 256), 'Nhan vien don hang', 'https://lh3.googleusercontent.com/aida-public/AB6AXuAxMZSaq9Agi7pUPSVjM0PgybFE0yJKzDZ7y0MuGzgtXTvccbq9ptDA1UXnIKA1-4UqmvNYJYMDxic8NIY2nCSlXuUKb5qF-OEt6ve5gh0bTeOlDqpJCBFj8sGx1qhvQLrmHYmstZd_82uShXNdEt5DrJYumOIsbEbBCzzgZdnz1wKHINTAkiKXilIZN0RREboTWUtRxP-4pY_ZlUQ4Rzeqt8raYg2BjNNJDveo6FbDevgmir9XWPmdFg', 1),
-  ('adm-4', 'Thảo Vy', 'thaovy.stylist@kmfashion.vn', SHA2('Admin@123', 256), 'Tu van vien', NULL, 1);
+  ('adm-1', 'Minh Hoàng', 'admin@kmfashion.vn', SHA2(@mk_quan_tri, 256), 'Super Admin', 'https://lh3.googleusercontent.com/aida-public/AB6AXuBsHuNaB7khUqQAeI3uIGqltBNpwQ-0L9eioZqzoH6EyYwDaH3XMs4hfP5Dv0yAHKR8oKN7Pbn_5aed5mp9u_CSgSBBTU4_HSnvgh_MqjlNVrvruRsa0Na5Z8d4iTVlLAWnEyE-XEggB1RhW1R6om36XKQTtemcxB2aq1F3JgEortQf0az4eDzOsy164l4CkWHxkSnV5tRG78gGWe05q8jon3BrYPrUrav2egVCJpY7hsS-ZnM3VPjQsA', 1),
+  ('adm-2', 'Lan Anh', 'lananh.inventory@kmfashion.vn', SHA2(@mk_quan_tri, 256), 'Quan ly kho', 'https://lh3.googleusercontent.com/aida-public/AB6AXuCERAogKmKiR3mLr4Yp3ltDRlUECbhqPK7UtSWiUNCl2t3vaJ2P6nqBABJYNlBqPplxqR7WQhKn9n3mr89gX5zbb_ZrjbHrPB0yGKw7BevhRikUENInQv9Y0xgXqdbMajvExqrypcG4_Rjr28a9ZAzmZHawVpOX-VX-f_k_albAirin9QYIGXGxPBvjfzQ48T22WTKzECRCWHPnBy1xJknacS0VExlKcqSrRtKyfymIGM_-vS9zb11Www', 1),
+  ('adm-3', 'Quốc Bảo', 'bao.orders@kmfashion.vn', SHA2(@mk_quan_tri, 256), 'Nhan vien don hang', 'https://lh3.googleusercontent.com/aida-public/AB6AXuAxMZSaq9Agi7pUPSVjM0PgybFE0yJKzDZ7y0MuGzgtXTvccbq9ptDA1UXnIKA1-4UqmvNYJYMDxic8NIY2nCSlXuUKb5qF-OEt6ve5gh0bTeOlDqpJCBFj8sGx1qhvQLrmHYmstZd_82uShXNdEt5DrJYumOIsbEbBCzzgZdnz1wKHINTAkiKXilIZN0RREboTWUtRxP-4pY_ZlUQ4Rzeqt8raYg2BjNNJDveo6FbDevgmir9XWPmdFg', 1),
+  ('adm-4', 'Thảo Vy', 'thaovy.stylist@kmfashion.vn', SHA2(@mk_quan_tri, 256), 'Tu van vien', NULL, 1);
 
--- Khách hàng — mật khẩu demo: Khachhang@123 (SHA-256); đăng nhập Google/Apple không có mật khẩu (10 dòng)
+-- Khách hàng (mật khẩu lưu SHA-256); đăng nhập Google/Apple không có mật khẩu (10 dòng)
 INSERT INTO khach_hang (ma_khach_hang, ho_ten, email, so_dien_thoai, mat_khau, phuong_thuc_dang_nhap, anh_dai_dien, hang_thanh_vien, diem_tich_luy, trang_thai_hoat_dong) VALUES
-  ('KH001', 'Trần Lê Bảo Ngọc', 'baongoc@gmail.com', '0903456812', SHA2('Khachhang@123', 256), 'Tai khoan', NULL, 'Vang', 1280, 1),
+  ('KH001', 'Trần Lê Bảo Ngọc', 'baongoc@gmail.com', '0903456812', SHA2(@mk_khach_hang, 256), 'Tai khoan', NULL, 'Vang', 1280, 1),
   ('KH002', 'Nguyễn Anh Tuấn', 'anhtuan@company.vn', '0918223440', NULL, 'Google', NULL, 'Bac', 420, 1),
-  ('KH003', 'Võ Hoàng Yến', 'hoangyen@atelier.vn', '0982671119', SHA2('Khachhang@123', 256), 'Tai khoan', NULL, 'VIP', 5620, 1),
-  ('KH004', 'Đỗ Minh Quân', 'minhquan@gmail.com', '0934015708', SHA2('Khachhang@123', 256), 'Tai khoan', NULL, 'Tieu chuan', 125, 1),
+  ('KH003', 'Võ Hoàng Yến', 'hoangyen@atelier.vn', '0982671119', SHA2(@mk_khach_hang, 256), 'Tai khoan', NULL, 'VIP', 5620, 1),
+  ('KH004', 'Đỗ Minh Quân', 'minhquan@gmail.com', '0934015708', SHA2(@mk_khach_hang, 256), 'Tai khoan', NULL, 'Tieu chuan', 125, 1),
   ('KH005', 'Phạm Hương Lan', 'huonglan@outlook.com', '0977380532', NULL, 'Apple', NULL, 'Tieu chuan', 0, 1),
-  ('KH006', 'Lê Thu Hà', 'thuha.le@example.com', '0905112233', SHA2('Khachhang@123', 256), 'Tai khoan', NULL, 'Bac', 610, 1),
+  ('KH006', 'Lê Thu Hà', 'thuha.le@example.com', '0905112233', SHA2(@mk_khach_hang, 256), 'Tai khoan', NULL, 'Bac', 610, 1),
   ('KH007', 'Hoàng Gia Huy', 'giahuy.hoang@example.com', '0911445566', NULL, 'Google', NULL, 'Tieu chuan', 180, 1),
-  ('KH008', 'Bùi Ngọc Mai', 'ngocmai.bui@example.com', '0938778899', SHA2('Khachhang@123', 256), 'Tai khoan', NULL, 'Vang', 2150, 1),
-  ('KH009', 'Phan Quỳnh Anh', 'quynhanh.phan@example.com', '0967334455', SHA2('Khachhang@123', 256), 'Tai khoan', NULL, 'Tieu chuan', 60, 1),
-  ('KH010', 'Đặng Khánh Linh', 'khanhlinh.dang@example.com', '0989556677', SHA2('Khachhang@123', 256), 'Tai khoan', NULL, 'VIP', 7340, 1);
+  ('KH008', 'Bùi Ngọc Mai', 'ngocmai.bui@example.com', '0938778899', SHA2(@mk_khach_hang, 256), 'Tai khoan', NULL, 'Vang', 2150, 1),
+  ('KH009', 'Phan Quỳnh Anh', 'quynhanh.phan@example.com', '0967334455', SHA2(@mk_khach_hang, 256), 'Tai khoan', NULL, 'Tieu chuan', 60, 1),
+  ('KH010', 'Đặng Khánh Linh', 'khanhlinh.dang@example.com', '0989556677', SHA2(@mk_khach_hang, 256), 'Tai khoan', NULL, 'VIP', 7340, 1);
 
 -- Địa chỉ khách hàng (11 dòng)
 INSERT INTO dia_chi_khach_hang (ma_dia_chi, ma_khach_hang, ten_nguoi_nhan, so_dien_thoai, tinh_thanh, quan_huyen, phuong_xa, dia_chi_chi_tiet, la_dia_chi_mac_dinh) VALUES

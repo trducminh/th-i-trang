@@ -69,8 +69,8 @@ describe("queryProducts", () => {
 
 describe("mật khẩu", () => {
   it("chấp nhận SHA-256 cũ và yêu cầu nâng cấp", async () => {
-    const sha = crypto.createHash("sha256").update("Admin@123").digest("hex");
-    expect(await verifyPassword(sha, "Admin@123")).toEqual({ ok: true, needsUpgrade: true });
+    const sha = crypto.createHash("sha256").update("mat-khau-cu").digest("hex");
+    expect(await verifyPassword(sha, "mat-khau-cu")).toEqual({ ok: true, needsUpgrade: true });
     expect((await verifyPassword(sha, "sai")).ok).toBe(false);
   });
   it("bcrypt", async () => {

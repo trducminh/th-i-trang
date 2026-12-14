@@ -5,7 +5,7 @@ export const AdminLoginView: React.FC = () => {
   const { navigate, loginAdmin, showToast } = useStore();
 
   const [tab, setTab] = useState<"login" | "register">("login");
-  const [email, setEmail] = useState("admin@kmfashion.vn");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
@@ -180,7 +180,7 @@ export const AdminLoginView: React.FC = () => {
                     type="button"
                     onClick={() =>
                       showToast(
-                        "Vui lòng liên hệ Super Admin (admin@kmfashion.vn) để cấp lại mật khẩu nội bộ.",
+                        "Vui lòng liên hệ Super Admin để cấp lại mật khẩu nội bộ.",
                         "info"
                       )
                     }
