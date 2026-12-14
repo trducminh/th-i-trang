@@ -1,17 +1,37 @@
 import React, { useState } from "react";
-import { COLLECTIONS_DATA, LOOK_SETS, formatVND } from "../../data/mockData";
+import { formatVND } from "../../utils/format";
 import { useStore } from "../../context/StoreContext";
 import { SafeImage } from "../common/SafeImage";
 
 type CollectionFilter = "all" | "ss25" | "fw24" | "capsule" | "evening";
 
 export const CollectionsView: React.FC = () => {
-  const { navigate, addLookSetToCart, products, openQuickView, showToast, openStylist } =
-    useStore();
+  const {
+    navigate,
+    addLookSetToCart,
+    products,
+    openQuickView,
+    showToast,
+    openStylist,
+    collections: COLLECTIONS_DATA,
+    lookSets: LOOK_SETS,
+  } = useStore();
 
   const [activeTab, setActiveTab] = useState<CollectionFilter>("all");
   const [activeLookIdx, setActiveLookIdx] = useState(0);
   const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
+  const [lookSizes, setLookSizes] = useState<Record<string, string>>({});
+
+  const sizesInStock = (productId: string) => {
+    const p = products.find((x) => x.id === productId);
+    return p ? p.sizes.filter((s) => p.variants.some((v) => v.size === s && v.stock > 0)) : [];
+  };
+  const chosenSize = (itemId: string, productId: string) => {
+    const avail = sizesInStock(productId);
+    const picked = lookSizes[itemId];
+    if (picked && avail.includes(picked)) return picked;
+    return avail.includes("M") ? "M" : avail[0] || "";
+  };
 
   const filteredCollections =
     activeTab === "all"
@@ -83,7 +103,7 @@ export const CollectionsView: React.FC = () => {
                 <span>4 Tuyển Tập Tiêu Điểm</span>
               </span>
               <span className="w-1 h-1 rounded-full bg-outline-variant" />
-              <span>72 Mẫu May Đo</span>
+              <span>72 Mẫu Thiết Kế</span>
             </div>
           </div>
         </div>
@@ -305,9 +325,6 @@ export const CollectionsView: React.FC = () => {
                 <div className="space-y-3">
                   <h4 className="font-title-md text-title-md font-semibold text-on-surface flex items-center justify-between flex-wrap gap-2">
                     <span>Các món đồ trong Set ({activeLook.items.length} sản phẩm):</span>
-                    <span className="font-caption text-caption text-outline">
-                      Đã bao gồm may đo theo số đo
-                    </span>
                   </h4>
 
                   {activeLook.items.map((item) => {
@@ -344,9 +361,24 @@ export const CollectionsView: React.FC = () => {
                           <span className="font-title-md text-title-md font-bold text-primary block tabular-nums">
                             {formatVND(item.price)}
                           </span>
-                          <span className="font-caption text-caption text-outline">
+                          <span className="font-caption text-caption text-outline block">
                             {item.sizeNote}
                           </span>
+                          {sizesInStock(item.productId).length > 0 ? (
+                            <select
+                              aria-label={`Chọn size cho ${item.name}`}
+                              value={chosenSize(item.id, item.productId)}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) => setLookSizes((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                              className="mt-1 text-xs border border-outline-variant rounded px-1 py-0.5 bg-surface-container-lowest"
+                            >
+                              {sizesInStock(item.productId).map((s) => (
+                                <option key={s} value={s}>Size {s}</option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className="font-caption text-caption text-error block">Hết hàng</span>
+                          )}
                         </div>
                       </div>
                     );
@@ -373,12 +405,14 @@ export const CollectionsView: React.FC = () => {
                     type="button"
                     onClick={() =>
                       addLookSetToCart(
+                        activeLook.id,
                         activeLook.title,
                         activeLook.items.map((i) => ({
                           productId: i.productId,
                           name: i.name,
                           price: i.price,
                           image: i.image,
+                          size: chosenSize(i.id, i.productId),
                         })),
                         activeLook.salePrice
                       )
@@ -421,7 +455,7 @@ export const CollectionsView: React.FC = () => {
                 <span className="material-symbols-outlined text-[22px]">straighten</span>
               </div>
               <h3 className="font-title-md text-title-md font-semibold text-on-surface">
-                May Đo Theo Tỷ Lệ Cơ Thể
+                Chỉnh Sửa Theo Vóc Dáng
               </h3>
               <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
                 Hỗ trợ tinh chỉnh vòng ngực, eo, hông và chiều dài gấu miễn phí tại xưởng K&amp;M để từng bộ trang phục ôm trọn phom dáng riêng biệt.

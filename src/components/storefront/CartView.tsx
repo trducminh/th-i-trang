@@ -1,8 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { useStore } from "../../context/StoreContext";
-import { formatVND } from "../../data/mockData";
+import { formatVND } from "../../utils/format";
 import { Order, PaymentMethod } from "../../types";
 import { SafeImage } from "../common/SafeImage";
+import { api } from "../../api";
+
+const VIETQR_BANK = import.meta.env.VITE_VIETQR_BANK || "VCB";
+const VIETQR_ACCOUNT = import.meta.env.VITE_VIETQR_ACCOUNT || "0071001288999";
+const VIETQR_NAME = import.meta.env.VITE_VIETQR_NAME || "K&M FASHION";
+const vietQrUrl = (amount: number, info: string) =>
+  `https://img.vietqr.io/image/${VIETQR_BANK}-${VIETQR_ACCOUNT}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(info)}&accountName=${encodeURIComponent(VIETQR_NAME)}`;
 
 export const CartView: React.FC = () => {
   const {
@@ -13,29 +20,35 @@ export const CartView: React.FC = () => {
     removeCartItem,
     clearCart,
     appliedCoupon,
+    couponLabel,
+    couponDiscount,
     applyCouponCode,
     removeCouponCode,
     placeOrder,
     customer,
     navigate,
     openStylist,
+    openAuthModal,
     products,
     openQuickView,
+    showToast,
   } = useStore();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [couponInput, setCouponInput] = useState(appliedCoupon || "MINH10");
+  const [couponInput, setCouponInput] = useState(appliedCoupon || "");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("vietqr");
   const [activePopconfirmKey, setActivePopconfirmKey] = useState<string | null>(null);
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
+  const [payToken, setPayToken] = useState<string | undefined>();
+  const [payState, setPayState] = useState<"idle" | "sending" | "failed">("idle");
 
   // Step 2 Shipping form state
-  const [fullName, setFullName] = useState(customer?.name || "Nguyễn Thảo Vy");
-  const [phone, setPhone] = useState(customer?.phone || "0908 123 456");
-  const [email, setEmail] = useState(customer?.email || "thaovy.atelier@gmail.com");
+  const [fullName, setFullName] = useState(customer?.name || "");
+  const [phone, setPhone] = useState(customer?.phone || "");
+  const [email, setEmail] = useState(customer?.email || "");
   const [city, setCity] = useState("TP. Hồ Chí Minh");
-  const [address, setAddress] = useState("72 Lê Thánh Tôn, Phường Bến Nghé, Quận 1");
+  const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
@@ -48,7 +61,7 @@ export const CartView: React.FC = () => {
   }, [customer]);
 
   const shippingFee = cartSubtotal >= 1_000_000 || cartSubtotal === 0 ? 0 : 45_000;
-  const discountAmount = appliedCoupon ? Math.round(cartSubtotal * 0.1) : 0;
+  const discountAmount = couponDiscount;
   const grandTotal = Math.max(0, cartSubtotal + shippingFee - discountAmount);
 
   const handleApplyCoupon = () => {
@@ -57,16 +70,24 @@ export const CartView: React.FC = () => {
 
   const handleProceedToStep2 = () => {
     if (cart.length === 0) return;
+    if (!customer) {
+      showToast("Vui lòng đăng nhập để đặt hàng.", "info");
+      openAuthModal();
+      return;
+    }
     setStep(2);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleSubmitOrder = (e: React.FormEvent) => {
+  const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
     if (!fullName.trim()) errs.fullName = "Vui lòng nhập họ tên người nhận.";
-    if (!phone.trim() || phone.replace(/\s+/g, "").length < 9) {
-      errs.phone = "Vui lòng nhập số điện thoại hợp lệ.";
+    if (!/^(0|\+84)\d{9,10}$/.test(phone.replace(/[\s.-]/g, ""))) {
+      errs.phone = "Vui lòng nhập số điện thoại hợp lệ (VD: 0908 123 456).";
+    }
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+      errs.email = "Email không hợp lệ.";
     }
     if (!address.trim()) errs.address = "Vui lòng nhập địa chỉ giao hàng chi tiết.";
 
@@ -76,7 +97,7 @@ export const CartView: React.FC = () => {
     }
 
     setFormErrors({});
-    const order = placeOrder({
+    const result = await placeOrder({
       customerName: fullName.trim(),
       customerPhone: phone.trim(),
       customerEmail: email.trim(),
@@ -85,9 +106,26 @@ export const CartView: React.FC = () => {
       note: note.trim(),
       paymentMethod,
     });
-    setCompletedOrder(order);
+    if (!result) return;
+    setCompletedOrder(result.order);
+    setPayToken(result.payToken);
+    setPayState("idle");
     setStep(3);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const simulatePayment = async (success: boolean) => {
+    if (!payToken) return;
+    setPayState("sending");
+    try {
+      const { paid, order } = await api.simulatePayment(payToken, success);
+      setCompletedOrder(order);
+      setPayState(paid ? "idle" : "failed");
+      if (paid) setPayToken(undefined);
+    } catch (err) {
+      setPayState("idle");
+      showToast(err instanceof Error ? err.message : "Không thanh toán được.", "error");
+    }
   };
 
   const paymentLabels: Record<PaymentMethod, string> = {
@@ -565,7 +603,7 @@ export const CartView: React.FC = () => {
                             sell
                           </span>
                           <span>
-                            Mã <strong>{appliedCoupon}</strong> áp dụng thành công (Giảm 10%)
+                            Mã <strong>{appliedCoupon}</strong> áp dụng thành công (Giảm {couponLabel})
                           </span>
                         </div>
                         <button
@@ -590,7 +628,7 @@ export const CartView: React.FC = () => {
                         <span className="flex items-center gap-1">
                           Giảm giá khuyến mãi
                           <span className="bg-secondary-fixed/50 px-1 rounded text-caption font-semibold">
-                            -10%
+                            -{couponLabel}
                           </span>
                         </span>
                         <span className="font-semibold tabular-nums">
@@ -658,7 +696,7 @@ export const CartView: React.FC = () => {
                       onClick={handleProceedToStep2}
                       className="w-full py-4 px-space-lg rounded bg-primary hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed text-on-primary font-headline-sm text-title-md font-semibold tracking-wide transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-space-xs"
                     >
-                      <span>Tiến hành đặt hàng &amp; Thanh toán</span>
+                      <span>{customer ? "Tiến hành đặt hàng & Thanh toán" : "Đăng nhập để đặt hàng"}</span>
                       <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
                     </button>
 
@@ -684,7 +722,7 @@ export const CartView: React.FC = () => {
                         </span>
                       </div>
                       <p className="font-caption text-caption text-outline leading-tight">
-                        Bằng việc nhấn đặt hàng, quý khách đồng ý với các Điều khoản dịch vụ và Chính sách may đo riêng của K&amp;M.
+                        Bằng việc nhấn đặt hàng, quý khách đồng ý với các Điều khoản dịch vụ và Chính sách đổi trả của K&amp;M.
                       </p>
                     </div>
                   </div>
@@ -735,10 +773,10 @@ export const CartView: React.FC = () => {
                 Quay lại giỏ hàng
               </button>
               <h1 className="font-headline-lg text-headline-lg text-on-background font-normal">
-                Thông Tin Giao Hàng &amp; May Đo
+                Thông Tin Giao Hàng
               </h1>
               <p className="font-body-md text-body-md text-on-surface-variant">
-                Quý khách vui lòng xác nhận địa chỉ nhận hộp quà Atelier và ghi chú số đo (nếu có).
+                Quý khách vui lòng nhập địa chỉ nhận hàng và ghi chú (nếu có).
               </p>
             </div>
 
@@ -793,6 +831,9 @@ export const CartView: React.FC = () => {
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-body-md text-on-surface focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary outline-none"
                     />
+                    {formErrors.email && (
+                      <p className="text-caption text-error">{formErrors.email}</p>
+                    )}
                   </div>
                   <div className="space-y-1">
                     <label className="font-label-md text-label-md font-medium text-on-surface">
@@ -830,13 +871,13 @@ export const CartView: React.FC = () => {
 
                 <div className="space-y-1">
                   <label className="font-label-md text-label-md font-medium text-on-surface">
-                    Ghi chú may đo / Giao hàng hỏa tốc
+                    Ghi chú giao hàng
                   </label>
                   <textarea
                     rows={3}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="VD: Cắt gấu quần ngắn 2cm, giao giờ hành chính..."
+                    placeholder="VD: Giao giờ hành chính, gọi trước khi giao..."
                     className="w-full p-3.5 rounded-lg bg-surface-container-low text-body-md text-on-surface focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary outline-none resize-none"
                   />
                 </div>
@@ -929,17 +970,21 @@ export const CartView: React.FC = () => {
 
             {completedOrder.paymentMethod === "vietqr" && (
               <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/30 flex flex-col sm:flex-row items-center gap-4 text-left">
-                <div className="w-24 h-24 rounded-lg bg-white border border-outline-variant/40 flex flex-col items-center justify-center shrink-0 text-primary">
-                  <span className="material-symbols-outlined text-[42px]">qr_code_2</span>
-                  <span className="text-[10px] font-mono font-bold">VIETQR</span>
-                </div>
+                <img
+                  src={vietQrUrl(completedOrder.total, `KM ${completedOrder.id.replace("#", "")}`)}
+                  alt={`Mã VietQR thanh toán ${formatVND(completedOrder.total)}`}
+                  className="w-40 h-40 rounded-lg bg-white border border-outline-variant/40 object-contain shrink-0"
+                />
                 <div className="space-y-1 text-body-sm">
                   <p className="font-semibold text-primary">Thông tin chuyển khoản VietQR</p>
                   <p className="text-on-surface-variant">
-                    Ngân hàng: <strong>Vietcombank • CN TP.HCM</strong>
+                    Ngân hàng: <strong>{VIETQR_BANK}</strong>
                   </p>
                   <p className="text-on-surface-variant">
-                    Số tài khoản: <strong className="font-mono">0071 0012 88999</strong> (K&amp;M FASHION)
+                    Số tài khoản: <strong className="font-mono">{VIETQR_ACCOUNT}</strong> ({VIETQR_NAME})
+                  </p>
+                  <p className="text-caption text-outline">
+                    Quét mã bằng app ngân hàng. Đơn được xác nhận sau khi shop nhận tiền.
                   </p>
                   <p className="text-on-surface-variant">
                     Nội dung:{" "}
@@ -955,7 +1000,44 @@ export const CartView: React.FC = () => {
               </div>
             )}
 
+            {payToken && (
+              <div className="p-4 rounded-xl bg-surface-container-low border border-dashed border-secondary text-left space-y-3">
+                <p className="font-semibold text-primary">Cổng thanh toán mô phỏng • {completedOrder.paymentLabel}</p>
+                <p className="text-body-sm text-on-surface-variant">
+                  Đây là bản thử nghiệm: không cần nhập thông tin thẻ và không có giao dịch thật. Chọn kết quả cho khoản{" "}
+                  <strong className="tabular-nums">{formatVND(completedOrder.total)}</strong>.
+                </p>
+                {payState === "failed" && (
+                  <p role="alert" className="text-body-sm text-error">
+                    Thanh toán không thành công. Đơn vẫn được giữ, quý khách có thể thử lại.
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={payState === "sending"}
+                    onClick={() => simulatePayment(true)}
+                    className="px-4 py-2 rounded bg-primary text-on-primary text-label-md font-semibold disabled:opacity-50"
+                  >
+                    Giả lập thành công
+                  </button>
+                  <button
+                    type="button"
+                    disabled={payState === "sending"}
+                    onClick={() => simulatePayment(false)}
+                    className="px-4 py-2 rounded border border-error text-error text-label-md font-semibold disabled:opacity-50"
+                  >
+                    Giả lập thất bại
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="bg-surface-container-low/60 rounded-lg p-5 text-left space-y-3 border border-outline-variant/20">
+              <div className="flex justify-between text-body-sm">
+                <span className="text-outline">Thanh toán:</span>
+                <span className="text-on-surface font-medium">{completedOrder.paymentStatus}</span>
+              </div>
               <div className="flex justify-between text-body-sm">
                 <span className="text-outline">Mã đơn hàng:</span>
                 <span className="font-mono font-bold text-primary">{completedOrder.id}</span>
@@ -985,13 +1067,6 @@ export const CartView: React.FC = () => {
                 className="w-full sm:w-auto px-6 py-3 rounded bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-all"
               >
                 Tiếp tục khám phá BST
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("admin-dashboard")}
-                className="w-full sm:w-auto px-6 py-3 rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md font-medium transition-all"
-              >
-                Kiểm tra đơn tại Admin Portal
               </button>
             </div>
           </div>

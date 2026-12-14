@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { useStore } from "../../context/StoreContext";
 import { SafeImage } from "../common/SafeImage";
+import { api } from "../../api";
 
 type SettingsTab = "profile" | "password" | "team";
 
@@ -13,6 +14,7 @@ export const AdminSettingsView: React.FC = () => {
     toggleAdminActive,
     deleteAdminUser,
     showToast,
+    changeAdminPassword,
   } = useStore();
 
   const [tab, setTab] = useState<SettingsTab>("profile");
@@ -29,8 +31,8 @@ export const AdminSettingsView: React.FC = () => {
 
   // Tab 2 Password form state
   const [currPass, setCurrPass] = useState("");
-  const [newPass, setNewPass] = useState("MinhAtelier#2025!Paris");
-  const [confPass, setConfPass] = useState("MinhAtelier#2025!Paris");
+  const [newPass, setNewPass] = useState("");
+  const [confPass, setConfPass] = useState("");
   const [showCurr, setShowCurr] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConf, setShowConf] = useState(false);
@@ -55,10 +57,14 @@ export const AdminSettingsView: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setAvatarUrl(reader.result);
-        updateCurrentAdminProfile({ avatar: reader.result });
+    reader.onload = async () => {
+      if (typeof reader.result !== "string") return;
+      try {
+        const { url } = await api.uploadImage(reader.result);
+        setAvatarUrl(url);
+        updateCurrentAdminProfile({ avatar: url });
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Không tải ảnh lên được.", "error");
       }
     };
     reader.readAsDataURL(file);
@@ -74,7 +80,7 @@ export const AdminSettingsView: React.FC = () => {
     });
   };
 
-  const handleChangePassword = (e: React.FormEvent) => {
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currPass) {
       showToast("Vui lòng nhập mật khẩu hiện tại.", "warning");
@@ -88,22 +94,29 @@ export const AdminSettingsView: React.FC = () => {
       showToast("Mật khẩu mới chưa đạt tiêu chuẩn bảo mật Super Admin.", "warning");
       return;
     }
-    setCurrPass("");
-    showToast("Mật khẩu quản trị đã được cập nhật thành công!", "success");
+    if (await changeAdminPassword(currPass, newPass)) {
+      setCurrPass("");
+      setNewPass("");
+      setConfPass("");
+    }
   };
 
-  const handleAddAdminSubmit = (e: React.FormEvent) => {
+  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+
+  const handleAddAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newAdminName.trim() || !newAdminEmail.trim()) {
       showToast("Vui lòng nhập họ tên và email công vụ của quản trị viên.", "warning");
       return;
     }
-    addAdminUser({
+    const result = await addAdminUser({
       name: newAdminName.trim(),
       email: newAdminEmail.trim(),
       roleLabel: newAdminRole,
       branch: newAdminBranch,
     });
+    if (!result) return;
+    setInviteUrl(result.inviteUrl || null);
     setNewAdminName("");
     setNewAdminEmail("");
     setIsAddModalOpen(false);
@@ -113,6 +126,19 @@ export const AdminSettingsView: React.FC = () => {
 
   return (
     <div className="flex flex-col w-full pb-space-xl">
+      {inviteUrl && (
+        <div className="mb-space-md p-4 rounded-lg bg-surface-container-low border border-secondary space-y-2 text-body-sm">
+          <p className="text-on-surface">
+            Chưa gửi được email mời. Hãy chuyển liên kết kích hoạt này cho quản trị viên mới (hiệu lực 3 ngày, dùng một lần):
+          </p>
+          <div className="flex gap-2">
+            <input readOnly aria-label="Liên kết kích hoạt" value={inviteUrl} onFocus={(e) => e.target.select()} className="flex-1 h-10 px-3 rounded border border-outline-variant bg-surface-container-lowest font-mono text-caption" />
+            <button type="button" onClick={() => setInviteUrl(null)} className="px-4 rounded bg-primary text-on-primary text-label-md">
+              Đóng
+            </button>
+          </div>
+        </div>
+      )}
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-md mb-space-lg">
         <div className="flex flex-col gap-space-xs">

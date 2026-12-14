@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useStore } from "../../context/StoreContext";
-import { formatVND } from "../../data/mockData";
+import { formatVND } from "../../utils/format";
 import { SafeImage } from "../common/SafeImage";
 
 type BestsellerTab = "all" | "women" | "accessories";

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useStore } from "../../context/StoreContext";
-import { formatVND } from "../../data/mockData";
+import { formatVND } from "../../utils/format";
 import { SafeImage } from "../common/SafeImage";
 
 type NewFilterTag = "all" | "dress" | "shirt-blazer" | "accessories";
@@ -251,7 +251,7 @@ export const NewArrivalsView: React.FC = () => {
               </div>
               <div className="space-y-1">
                 <h4 className="font-title-md text-title-md font-semibold text-on-surface">
-                  Dịch Vụ Chỉnh Sửa &amp; May Đo Theo Số Đo Riêng
+                  Dịch Vụ Chỉnh Sửa Miễn Phí
                 </h4>
                 <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
                   Mọi mẫu thiết kế mới về đều được hỗ trợ điều chỉnh chiều dài

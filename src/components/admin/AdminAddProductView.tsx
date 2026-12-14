@@ -2,15 +2,32 @@ import React, { useState } from "react";
 import { useStore } from "../../context/StoreContext";
 import { ProductCategoryKey, ProductColorOption } from "../../types";
 import { SafeImage } from "../common/SafeImage";
+import { api } from "../../api";
+import { VariantStockTable, variantKey } from "./VariantStockTable";
 
+// Ảnh chụp thật từ Unsplash (dùng khi chưa tải ảnh riêng)
 const DEFAULT_GALLERY = [
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuDYZeAIqhdTAgoRroSkyoAQPnfBjxn5CI_UNJqZozbxtCZlCSYVAT91PXAZGPO9uFPqlQI8UqvXeFD9YGBCgIXyhwlb5poYqhJYlCR-Pw2rqgPjN4ojLy4omNbzRBKLIHysUGFJ8gfwEo5PlWDUzEO7h8l7l6_prchFVUvWJ95cyE2Jdp0fcH6gO1PjDNLUhyBfdnXcyE-ySWPkSpfyanxClj2vrYrs2QzqlB83za7MDSHQPr9mrRcR7A",
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuDKhEwIzXXwu7n38IMdqbmEZsoWzVjA5NJZFt8tdiv0o90AuNeYZFn8pNA_r8DPFTDYn4gHNogRdkyriOAFq0nvoDTLknaFl2R5WrXUiUc2NWBBjfPvyKr-AqW_A_K2pqZ73_wAiB9-QRrXgaWzHHqiALb9GKldGxkUxY9g8aIT_LQgNtA8BlXdQEk79QAqTMF2e-6Tx2q9rnju_KzeKemSgruTXhlL5F1x43PriuLdncSHOyyBP1Dduw",
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuCm6TC5PaD9_aucwYlggLQNg7XOXykRHp5x9WkYAkJ96gF5S4djP6nqpcTdS61RTHtNkClbGD2GSwUfu8JtrpkkSShVNe6-48g0ryRGH9JgOQLVJCkMgkMFqQLDgKKrN8nhKH4zPnbU6fuZBPnn1I8eyys-s9tmG4nV4Rj9qT1dIs968kGJ0heVmcz2JO30MhNqAqHKFx78e4-Y4q4_fWbeEkupkQDSfwFjGFubjUDpMZQc-Y1_EHRGvA",
+  "https://images.unsplash.com/photo-1608234808654-2a8875faa7fd?auto=format&fit=crop&w=900&q=80",
+  "https://images.unsplash.com/photo-1604904612715-47bf9d9bc670?auto=format&fit=crop&w=900&q=80",
+  "https://images.unsplash.com/photo-1616065297556-f05bc00c9a3e?auto=format&fit=crop&w=900&q=80",
 ];
 
 export const AdminAddProductView: React.FC = () => {
   const { addProduct, navigate, showToast } = useStore();
+  const [skuError, setSkuError] = useState("");
+  const [uploading, setUploading] = useState(0);
+
+  const checkSku = async (value = sku) => {
+    const v = value.trim().toUpperCase();
+    if (!v) return false;
+    try {
+      const { available } = await api.checkSku(v);
+      setSkuError(available ? "" : `Mã SKU "${v}" đã tồn tại.`);
+      return available;
+    } catch {
+      return true;
+    }
+  };
 
   const [name, setName] = useState("Áo Blazer Dạ Cashmere Cắt May Tinh Xảo");
   const [brand, setBrand] = useState("K&M Fashion");
@@ -21,7 +38,7 @@ export const AdminAddProductView: React.FC = () => {
   );
 
   const [images, setImages] = useState<string[]>(DEFAULT_GALLERY);
-  const [sizes, setSizes] = useState<string[]>(["S", "M", "L", "XL", "May đo riêng (Bespoke)"]);
+  const [sizes, setSizes] = useState<string[]>(["S", "M", "L", "XL"]);
   const [newSizeInput, setNewSizeInput] = useState("");
   const [colors, setColors] = useState<ProductColorOption[]>([
     { name: "Xanh Rêu Atelier", hex: "#154539" },
@@ -33,14 +50,19 @@ export const AdminAddProductView: React.FC = () => {
 
   const [originalPrice, setOriginalPrice] = useState("2150000");
   const [salePrice, setSalePrice] = useState("1850000");
-  const [stock, setStock] = useState(35);
+  const [stocks, setStocks] = useState<Record<string, number>>({});
+  const variants = sizes.flatMap((s) =>
+    colors.map((c) => ({ size: s, color: c.name, stock: stocks[variantKey(s, c.name)] ?? 0 }))
+  );
+  const totalStock = variants.reduce((sum, v) => sum + v.stock, 0);
+  const fillStocks = (n: number) =>
+    setStocks(Object.fromEntries(variants.map((v) => [variantKey(v.size, v.color), n])));
   const [category, setCategory] = useState<ProductCategoryKey>("ao-blazer");
   const [collectionTag, setCollectionTag] = useState<"ss25" | "fw24" | "capsule" | "evening">(
     "fw24"
   );
   const [isNew, setIsNew] = useState(true);
   const [active, setActive] = useState(true);
-  const [bespokeSupport, setBespokeSupport] = useState(true);
 
   const origNum = Number(originalPrice.replace(/\D/g, "")) || 0;
   const saleNum = Number(salePrice.replace(/\D/g, "")) || 0;
@@ -59,10 +81,21 @@ export const AdminAddProductView: React.FC = () => {
     Array.from(files)
       .slice(0, Math.max(0, 5 - images.length))
       .forEach((file) => {
+        if (file.size > 5 * 1024 * 1024) {
+          showToast(`Ảnh "${file.name}" vượt quá 5MB.`, "warning");
+          return;
+        }
         const reader = new FileReader();
-        reader.onload = () => {
-          if (typeof reader.result === "string") {
-            setImages((prev) => (prev.length < 5 ? [...prev, reader.result as string] : prev));
+        reader.onload = async () => {
+          if (typeof reader.result !== "string") return;
+          setUploading((n) => n + 1);
+          try {
+            const { url } = await api.uploadImage(reader.result);
+            setImages((prev) => (prev.length < 5 ? [...prev, url] : prev));
+          } catch (err) {
+            showToast(err instanceof Error ? err.message : "Không tải ảnh lên được.", "error");
+          } finally {
+            setUploading((n) => n - 1);
           }
         };
         reader.readAsDataURL(file);
@@ -83,15 +116,29 @@ export const AdminAddProductView: React.FC = () => {
   const handleAddColor = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && newColorInput.trim()) {
       e.preventDefault();
-      setColors((prev) => [...prev, { name: newColorInput.trim(), hex: "#2f5d50" }]);
+      if (!colors.some((c) => c.name === newColorInput.trim())) {
+        setColors((prev) => [...prev, { name: newColorInput.trim(), hex: "#2f5d50" }]);
+      }
       setNewColorInput("");
     }
   };
 
-  const handleSubmit = (e?: React.FormEvent) => {
+  const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!name.trim() || !sku.trim() || origNum <= 0) {
       showToast("Vui lòng nhập đầy đủ Tên sản phẩm, Mã SKU và Giá niêm yết > 0.", "warning");
+      return;
+    }
+    if (sizes.length === 0 || colors.length === 0) {
+      showToast("Vui lòng thêm ít nhất một size và một màu.", "warning");
+      return;
+    }
+    if (uploading > 0) {
+      showToast("Ảnh đang được tải lên, vui lòng đợi.", "warning");
+      return;
+    }
+    if (!(await checkSku())) {
+      showToast("Mã SKU đã tồn tại, vui lòng chọn mã khác.", "warning");
       return;
     }
 
@@ -111,7 +158,7 @@ export const AdminAddProductView: React.FC = () => {
     const finalPrice = saleNum > 0 && saleNum < origNum ? saleNum : origNum;
     const meta = categoryMeta[category];
 
-    addProduct({
+    const created = await addProduct({
       sku: sku.trim().toUpperCase(),
       name: name.trim(),
       brand: brand.trim() || "K&M Fashion",
@@ -126,19 +173,19 @@ export const AdminAddProductView: React.FC = () => {
       isNew,
       isBestseller: false,
       bestsellerTab: meta.tab,
-      stock: Math.max(0, stock),
-      maxStock: Math.max(50, stock),
+      stock: totalStock,
+      maxStock: Math.max(50, totalStock),
+      variants,
       material: material.trim() || "Chất liệu tự nhiên Atelier",
       description: description.trim(),
       image: images[0] || DEFAULT_GALLERY[0],
       gallery: images,
-      sizes: sizes.length > 0 ? sizes : ["M", "L"],
-      colors: colors.length > 0 ? colors : [{ name: "Xanh Rêu Atelier", hex: "#154539" }],
+      sizes,
+      colors,
       active,
-      bespokeSupport,
     });
 
-    navigate("admin-products");
+    if (created) navigate("admin-products");
   };
 
   return (
@@ -266,11 +313,17 @@ export const AdminAddProductView: React.FC = () => {
                     <input
                       type="text"
                       value={sku}
-                      onChange={(e) => setSku(e.target.value)}
+                      onChange={(e) => {
+                        setSku(e.target.value);
+                        setSkuError("");
+                      }}
+                      onBlur={() => checkSku()}
+                      aria-invalid={!!skuError}
                       required
                       className="w-full h-11 pl-10 pr-space-md rounded bg-surface-container-low text-on-surface font-label-md text-label-md tracking-wider font-semibold focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary uppercase shadow-inner"
                     />
                   </div>
+                  {skuError && <p className="text-caption text-error">{skuError}</p>}
                 </div>
 
                 <div className="flex flex-col gap-space-xs">
@@ -437,7 +490,7 @@ export const AdminAddProductView: React.FC = () => {
               <div className="flex items-center gap-space-sm">
                 <span className="material-symbols-outlined text-primary text-[20px]">tune</span>
                 <h2 className="font-headline-sm text-headline-sm text-on-surface">
-                  Biến thể &amp; Kích thước may đo
+                  Biến thể &amp; Kích thước
                 </h2>
               </div>
             </div>
@@ -449,20 +502,12 @@ export const AdminAddProductView: React.FC = () => {
                 </label>
                 <div className="flex flex-wrap gap-space-xs p-2 bg-surface-container-low rounded-lg min-h-[44px] items-center">
                   {sizes.map((sz) => {
-                    const isBespoke = sz.toLowerCase().includes("bespoke");
                     return (
                       <span
                         key={sz}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded font-label-md text-label-md shadow-sm ${
-                          isBespoke
-                            ? "bg-primary text-on-primary"
-                            : "bg-surface-container-lowest text-on-surface"
-                        }`}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded font-label-md text-label-md shadow-sm bg-surface-container-lowest text-on-surface"
                       >
-                        {isBespoke && (
-                          <span className="material-symbols-outlined text-[14px]">straighten</span>
-                        )}
-                        <span>{isBespoke ? sz : `Size ${sz}`}</span>
+                        <span>{`Size ${sz}`}</span>
                         <button
                           type="button"
                           onClick={() => setSizes((prev) => prev.filter((x) => x !== sz))}
@@ -588,36 +633,27 @@ export const AdminAddProductView: React.FC = () => {
               </div>
 
               <div className="flex flex-col gap-space-xs pt-space-xs">
-                <label className="font-label-md text-label-md text-on-surface font-medium">
-                  Số lượng sẵn có <span className="text-error">*</span>
-                </label>
-                <div className="flex items-center bg-surface-container-low rounded h-11 px-2 shadow-inner">
-                  <button
-                    type="button"
-                    onClick={() => setStock((s) => Math.max(0, s - 1))}
-                    className="w-8 h-8 rounded bg-surface-container-lowest hover:bg-surface-container-high text-on-surface flex items-center justify-center font-bold text-lg shadow-sm"
-                  >
-                    -
-                  </button>
-                  <input
-                    type="number"
-                    min={0}
-                    value={stock}
-                    onChange={(e) => setStock(Math.max(0, Number(e.target.value) || 0))}
-                    required
-                    className="w-full h-full text-center bg-transparent border-none outline-none font-title-md text-title-md font-semibold text-on-surface"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setStock((s) => s + 1)}
-                    className="w-8 h-8 rounded bg-surface-container-lowest hover:bg-surface-container-high text-on-surface flex items-center justify-center font-bold text-lg shadow-sm"
-                  >
-                    +
-                  </button>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label-md text-label-md text-on-surface font-medium">
+                    Tồn kho từng size / màu (tổng {totalStock})
+                  </span>
+                  <label className="flex items-center gap-1.5 text-caption text-on-surface-variant">
+                    Điền tất cả
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="0"
+                      onChange={(e) => fillStocks(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+                      className="w-16 h-8 px-2 rounded bg-surface-container-low text-on-surface outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </label>
                 </div>
-                <span className="font-caption text-caption text-on-surface-variant">
-                  Sản phẩm bao gồm các cỡ hoàn thiện tại xưởng.
-                </span>
+                <VariantStockTable
+                  sizes={sizes}
+                  colors={colors.map((c) => c.name)}
+                  stocks={stocks}
+                  onChange={(key, n) => setStocks((prev) => ({ ...prev, [key]: n }))}
+                />
               </div>
             </div>
           </section>
@@ -731,26 +767,6 @@ export const AdminAddProductView: React.FC = () => {
                     type="checkbox"
                     checked={active}
                     onChange={(e) => setActive(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-surface-container-high rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary shadow-inner" />
-                </label>
-              </div>
-
-              <div className="flex items-center justify-between py-1">
-                <div className="flex flex-col pr-2">
-                  <span className="font-label-md text-label-md text-on-surface font-medium">
-                    Hỗ trợ may đo số đo riêng
-                  </span>
-                  <span className="font-caption text-caption text-on-surface-variant">
-                    Kích hoạt ghi chú thông số hình thể
-                  </span>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                  <input
-                    type="checkbox"
-                    checked={bespokeSupport}
-                    onChange={(e) => setBespokeSupport(e.target.checked)}
                     className="sr-only peer"
                   />
                   <div className="w-11 h-6 bg-surface-container-high rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary shadow-inner" />

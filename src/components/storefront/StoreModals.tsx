@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useStore } from "../../context/StoreContext";
-import { formatVND, HERO_SLIDES } from "../../data/mockData";
+import { formatVND } from "../../utils/format";
 import { SafeImage } from "../common/SafeImage";
+import { ProductPurchase } from "./ProductPurchase";
+import { ProductReviews } from "./ProductReviews";
 
 export const StoreModals: React.FC = () => {
   const {
@@ -15,37 +17,27 @@ export const StoreModals: React.FC = () => {
     navigate,
     quickViewProduct,
     closeQuickView,
-    addToCart,
+    openProductPage,
     isAuthModalOpen,
     closeAuthModal,
     loginCustomer,
     isLookbookModalOpen,
     closeLookbookModal,
     showToast,
+    heroSlides: HERO_SLIDES,
+    lookSets,
   } = useStore();
-
-  const [qvSize, setQvSize] = useState("S");
-  const [qvColorIndex, setQvColorIndex] = useState(0);
-  const [qvQty, setQvQty] = useState(1);
-
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
 
-  useEffect(() => {
-    if (quickViewProduct) {
-      setQvSize(quickViewProduct.sizes[0] || "M");
-      setQvColorIndex(0);
-      setQvQty(1);
-    }
-  }, [quickViewProduct]);
-
-  const handleQuickAuth = (e: React.FormEvent) => {
+  const handleQuickAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!authEmail.trim() || !authPassword) {
       showToast("Vui lòng nhập đầy đủ email và mật khẩu.", "error");
       return;
     }
-    loginCustomer(authEmail.trim());
+    const ok = await loginCustomer(authEmail.trim(), authPassword);
+    if (!ok) return;
     setAuthEmail("");
     setAuthPassword("");
   };
@@ -266,100 +258,16 @@ export const StoreModals: React.FC = () => {
                   Chất liệu: {quickViewProduct.material}
                 </p>
 
-                <div>
-                  <label className="block font-label-md text-label-md font-semibold text-on-surface mb-1.5">
-                    Chọn kích thước:
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {quickViewProduct.sizes.map((sz) => (
-                      <button
-                        key={sz}
-                        type="button"
-                        onClick={() => setQvSize(sz)}
-                        className={`px-3 py-1.5 rounded text-body-sm font-medium border transition-colors ${
-                          qvSize === sz
-                            ? "border-primary bg-primary text-on-primary"
-                            : "border-outline-variant hover:border-primary text-on-surface"
-                        }`}
-                      >
-                        {sz}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {quickViewProduct.colors.length > 0 && (
-                  <div>
-                    <label className="block font-label-md text-label-md font-semibold text-on-surface mb-1.5">
-                      Màu sắc:{" "}
-                      <span className="text-primary font-normal">
-                        {quickViewProduct.colors[qvColorIndex]?.name}
-                      </span>
-                    </label>
-                    <div className="flex items-center gap-2">
-                      {quickViewProduct.colors.map((c, idx) => (
-                        <button
-                          key={c.name}
-                          type="button"
-                          onClick={() => setQvColorIndex(idx)}
-                          title={c.name}
-                          style={{ backgroundColor: c.hex }}
-                          className={`w-6 h-6 rounded-full border border-outline-variant/50 transition-transform ${
-                            qvColorIndex === idx
-                              ? "ring-2 ring-primary ring-offset-2 scale-110"
-                              : ""
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block font-label-md text-label-md font-semibold text-on-surface mb-1.5">
-                    Số lượng:
-                  </label>
-                  <div className="inline-flex items-center border border-outline-variant rounded">
-                    <button
-                      type="button"
-                      onClick={() => setQvQty((q) => Math.max(1, q - 1))}
-                      className="px-3 py-1 hover:bg-surface-container text-on-surface-variant font-bold"
-                    >
-                      -
-                    </button>
-                    <span className="px-3 py-1 font-semibold text-on-surface tabular-nums">
-                      {qvQty}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setQvQty((q) => q + 1)}
-                      className="px-3 py-1 hover:bg-surface-container text-on-surface-variant font-bold"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
+                <ProductPurchase product={quickViewProduct} onAdded={closeQuickView} />
+                <button
+                  type="button"
+                  onClick={() => openProductPage(quickViewProduct.id)}
+                  className="w-full py-2 text-label-md text-primary font-semibold hover:underline"
+                >
+                  Xem trang chi tiết
+                </button>
+                <ProductReviews product={quickViewProduct} listClassName="max-h-40 overflow-y-auto" />
               </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const chosenColor = quickViewProduct.colors[qvColorIndex];
-                  addToCart(quickViewProduct, {
-                    size: qvSize,
-                    colorName: chosenColor?.name,
-                    colorHex: chosenColor?.hex,
-                    quantity: qvQty,
-                  });
-                  closeQuickView();
-                }}
-                className="w-full py-3 bg-primary hover:bg-primary-container text-on-primary rounded font-label-md text-label-md font-semibold flex items-center justify-center gap-2 transition-colors shadow-md"
-              >
-                <span className="material-symbols-outlined text-[20px]">
-                  shopping_bag
-                </span>
-                <span>Thêm vào giỏ hàng ngay</span>
-              </button>
             </div>
           </div>
         </div>
@@ -394,7 +302,7 @@ export const StoreModals: React.FC = () => {
                 Tài Khoản Thành Viên
               </h3>
               <p className="font-body-sm text-body-sm text-on-surface-variant">
-                Đăng nhập để xem lịch sử may đo và ưu đãi tích lũy
+                Đăng nhập để xem lịch sử đơn hàng và ưu đãi tích lũy
               </p>
             </div>
             <form onSubmit={handleQuickAuth} className="space-y-3">
@@ -425,7 +333,7 @@ export const StoreModals: React.FC = () => {
                   type="button"
                   onClick={() => {
                     closeAuthModal();
-                    navigate("account");
+                    navigate("account", { tab: "register" });
                   }}
                   className="text-primary font-semibold hover:underline"
                 >
@@ -433,12 +341,10 @@ export const StoreModals: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    showToast(
-                      "Vui lòng liên hệ hotline 1900 6868 để được cấp lại mật khẩu.",
-                      "info"
-                    )
-                  }
+                  onClick={() => {
+                    closeAuthModal();
+                    navigate("account", { tab: "forgot" });
+                  }}
                   className="text-secondary hover:underline"
                 >
                   Quên mật khẩu?
@@ -479,7 +385,7 @@ export const StoreModals: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <SafeImage
-                  src={HERO_SLIDES[0].image}
+                  src={lookSets[0]?.mainImage || HERO_SLIDES[0]?.image || ""}
                   alt="Look 1"
                   className="w-full aspect-[3/4] object-cover rounded shadow-sm"
                 />
@@ -489,7 +395,7 @@ export const StoreModals: React.FC = () => {
               </div>
               <div className="space-y-2">
                 <SafeImage
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuDAeBBGJCCT9Dbvy0gUTX0wEX7bgJb8QNzje0bmbVEXvkZZIIi-A9Y3CiJ7O_KSaPZSPsLCboCyCla45HO9BU9BB4-sTsDHzGgSwIjO3yi1c310-KXEQBIxk_vnGwEcwp4JxQtX4abI3IdEn7uVHGOlOY7amj1sMgFNSCjgjM8ChX2Mqa-E1M3gDpi_Sk70q4TpvrI0f3pY1Of2tLPYZY-hNNX2MlNtLuEUx53y-Jos3ts2iNNR1Ro67g"
+                  src={lookSets[2]?.mainImage || HERO_SLIDES[1]?.image || ""}
                   alt="Look 2"
                   className="w-full aspect-[3/4] object-cover rounded shadow-sm"
                 />

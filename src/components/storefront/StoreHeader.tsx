@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { useStore } from "../../context/StoreContext";
-import { AppView } from "../../types";
+import { NavView } from "../../types";
 
-const NAV_LINKS: Array<{ label: string; view: AppView }> = [
+const NAV_LINKS: Array<{ label: string; view: NavView }> = [
   { label: "Trang chủ", view: "home" },
   { label: "Danh sách sản phẩm", view: "products" },
   { label: "Sản phẩm mới", view: "new-arrivals" },
@@ -41,9 +41,8 @@ export const StoreHeader: React.FC = () => {
   };
 
   const handleQuickTag = (tag: string) => {
-    setSearchQuery(tag);
     setShowTrending(false);
-    navigate("products");
+    navigate("products", { q: tag });
   };
 
   return (
@@ -200,18 +199,6 @@ export const StoreHeader: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => navigate("admin-login")}
-              title="Cổng quản trị K&M Admin"
-              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-low hover:bg-primary-fixed/30 text-on-surface-variant hover:text-primary font-label-sm text-label-sm uppercase tracking-wider transition-colors border border-outline-variant/40"
-            >
-              <span className="material-symbols-outlined text-[16px]">
-                admin_panel_settings
-              </span>
-              <span>Admin</span>
-            </button>
-
-            <button
-              type="button"
               aria-label="Menu điều hướng"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               className="lg:hidden flex items-center justify-center p-space-xs text-on-surface-variant hover:text-primary transition-colors"
@@ -247,23 +234,6 @@ export const StoreHeader: React.FC = () => {
               );
             })}
           </nav>
-
-          <div className="hidden lg:flex items-center gap-4 text-caption font-caption uppercase tracking-widest text-secondary font-semibold shrink-0">
-            <button
-              type="button"
-              onClick={() => navigate("cart")}
-              className={`hover:text-primary transition-colors flex items-center gap-1 ${
-                view === "cart" ? "text-primary font-bold" : ""
-              }`}
-            >
-              <span className="material-symbols-outlined text-[15px]">
-                receipt_long
-              </span>
-              <span>Thanh toán ({cartCount})</span>
-            </button>
-            <span className="w-1.5 h-1.5 rounded-full bg-secondary inline-block" />
-            <span>Atelier Ready-to-Wear</span>
-          </div>
         </div>
       </div>
 
@@ -319,16 +289,6 @@ export const StoreHeader: React.FC = () => {
               className="text-left px-3 py-2 rounded font-label-md text-label-md text-on-surface"
             >
               Giỏ hàng &amp; Thanh toán ({cartCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                navigate("admin-login");
-                setMobileMenuOpen(false);
-              }}
-              className="text-left px-3 py-2 rounded font-label-md text-label-md text-primary font-semibold bg-surface-container-low"
-            >
-              K&amp;M Admin Portal
             </button>
           </div>
         </div>

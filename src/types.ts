@@ -1,6 +1,9 @@
 export type AppView =
   | "home"
   | "products"
+  | "product"
+  | "not-found"
+  | "reset-password"
   | "new-arrivals"
   | "bestsellers"
   | "collections"
@@ -10,7 +13,12 @@ export type AppView =
   | "admin-dashboard"
   | "admin-products"
   | "admin-add-product"
+  | "admin-orders"
+  | "admin-coupons"
   | "admin-settings";
+
+/** Trang mở được bằng navigate(); trang chi tiết sản phẩm dùng openProductPage(). */
+export type NavView = Exclude<AppView, "product" | "not-found">;
 
 export type ProductCategoryKey =
   | "ao-blazer"
@@ -26,6 +34,12 @@ export type ProductBadge = "MỚI" | "BÁN CHẠY" | "GIỚI HẠN" | "TIÊU CHU
 export interface ProductColorOption {
   name: string;
   hex: string;
+}
+
+export interface ProductVariant {
+  size: string;
+  color: string;
+  stock: number;
 }
 
 export interface Product {
@@ -56,8 +70,9 @@ export interface Product {
   gallery?: string[];
   sizes: string[];
   colors: ProductColorOption[];
+  /** Tồn kho từng biến thể size x màu */
+  variants: ProductVariant[];
   active: boolean;
-  bespokeSupport: boolean;
   createdAt: string;
 }
 
@@ -74,10 +89,13 @@ export interface CartItem {
   price: number;
   quantity: number;
   note?: string;
+  /** Mua theo bộ lookbook (giảm 10%) */
+  lookSetId?: string;
 }
 
 export type OrderStatus =
   | "Hoàn thành"
+  | "Đang chuẩn bị"
   | "Đang giao hàng"
   | "Chờ xác nhận"
   | "Đã hủy";
@@ -97,6 +115,9 @@ export interface OrderItemSummary {
 
 export interface Order {
   id: string;
+  customerId?: string;
+  createdAt?: string;
+  paymentStatus?: string;
   customerName: string;
   customerInitials: string;
   customerPhone: string;
@@ -179,6 +200,8 @@ export interface AdminUser {
 }
 
 export interface CustomerProfile {
+  /** ma_khach_hang trong MySQL */
+  id?: string;
   name: string;
   email: string;
   phone: string;
@@ -197,4 +220,76 @@ export interface ToastNotification {
   id: string;
   message: string;
   type: "success" | "info" | "error" | "warning";
+}
+
+export interface HeroSlide {
+  id: string;
+  tag: string;
+  title: string;
+  description: string;
+  image: string;
+  primaryCta: string;
+  primaryTarget: NavView;
+  secondaryCta: string;
+}
+
+export interface RevenueMonth {
+  label: string;
+  revenue: number;
+  orders: number;
+  isPeak?: boolean;
+  projected?: boolean;
+}
+
+export interface Coupon {
+  code: string;
+  description: string;
+  type: "percent" | "amount";
+  /** Phần trăm giảm, bằng 0 nếu type là "amount" */
+  percent: number;
+  /** Số tiền giảm, bằng 0 nếu type là "percent" */
+  amount: number;
+  minOrder: number;
+  maxDiscount: number | null;
+}
+
+export interface ProductReview {
+  id: number;
+  author: string;
+  rating: number;
+  content: string;
+  size?: string;
+  color?: string;
+  verified: boolean;
+  date: string;
+}
+
+export interface AdminCoupon {
+  id: number;
+  code: string;
+  description: string;
+  type: "percent" | "amount";
+  percent: number;
+  amount: number;
+  minOrder: number;
+  maxDiscount: number | null;
+  usageLimit: number | null;
+  used: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  active: boolean;
+}
+
+export interface AdminStats {
+  period: "day" | "week" | "month";
+  from: string;
+  revenue: number;
+  orders: number;
+  avgOrderValue: number;
+  prevRevenue: number;
+  prevOrders: number;
+  statusCounts: Record<OrderStatus, number>;
+  topProducts: Array<{ id: string; name: string; image: string; sold: number; revenue: number }>;
+  lowStock: Array<{ id: string; name: string; sku: string; image: string; stock: number; maxStock: number }>;
+  revenueMonths: RevenueMonth[];
 }
