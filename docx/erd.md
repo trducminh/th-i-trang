@@ -1,6 +1,6 @@
 # K&M Fashion: Sơ đồ cơ sở dữ liệu (ERD)
 
-Nguồn: `database/schema_web_thoi_trang_ai.sql` (MySQL 8, 18 bảng). Sơ đồ chỉ ghi các cột chính.
+Nguồn: `database/schema_web_thoi_trang_ai.sql` (MySQL 8, 19 bảng). Sơ đồ chỉ ghi các cột chính.
 
 ```mermaid
 erDiagram
@@ -21,6 +21,7 @@ erDiagram
   bien_the_san_pham ||--o{ chi_tiet_gio_hang : "nằm trong"
   ma_giam_gia |o--o{ don_hang : "áp dụng"
   tai_khoan_quan_tri |o--o{ don_hang : "xử lý"
+  tai_khoan_quan_tri |o--o{ yeu_cau_quan_tri : "duyệt"
   don_hang ||--o{ chi_tiet_don_hang : "gồm"
   bien_the_san_pham |o--o{ chi_tiet_don_hang : "được mua"
   don_hang ||--o{ thanh_toan : "thanh toán"
@@ -40,13 +41,22 @@ erDiagram
     varchar chi_nhanh
     boolean trang_thai_hoat_dong
   }
+  yeu_cau_quan_tri {
+    int ma_yeu_cau PK
+    varchar email
+    varchar so_dien_thoai
+    varchar mat_khau "bcrypt"
+    varchar vai_tro
+    enum trang_thai "cho_duyet, da_duyet, tu_choi"
+    varchar ma_quan_tri_xu_ly
+  }
   san_pham {
     int ma_san_pham PK
     varchar ma_sku UK
     int ma_danh_muc FK
     int ma_thuong_hieu FK
     int gia_ban
-    boolean dang_kinh_doanh "0 = xóa mềm"
+    boolean dang_kinh_doanh "0 = tạm ẩn"
   }
   bien_the_san_pham {
     int ma_bien_the PK
@@ -94,6 +104,11 @@ erDiagram
     enum phuong_thuc_thanh_toan
     enum trang_thai
   }
+  bo_suu_tap {
+    int ma_bo_suu_tap PK
+    varchar ten_bo_suu_tap UK
+    varchar nhan_mua
+  }
 ```
 
 ## Ghi chú thiết kế
@@ -102,4 +117,6 @@ erDiagram
 - **`chi_tiet_don_hang`** lưu lại tên, SKU, đơn giá lúc mua, nên sửa giá sản phẩm không làm đổi đơn cũ.
 - **`chi_tiet_gio_hang`** là duy nhất theo (giỏ, biến thể, bộ phối): cùng một món mua lẻ và mua trọn bộ là hai dòng, vì giá khác nhau.
 - **Đặt lại mật khẩu** không cần bảng riêng: token JWT được ký kèm mật khẩu đang lưu, đổi mật khẩu xong thì token hết hiệu lực.
+- **`bo_suu_tap`** chỉ chứa bộ sưu tập admin thêm sau; 4 bộ sưu tập gốc nằm trong `server/content.ts`. `san_pham.bo_suu_tap` lưu tên dạng chữ ("Tên (Mùa)"), không có khóa ngoại.
+- **SKU** do server tự tạo theo danh mục khi thêm sản phẩm (`AB-0001`...).
 - `phien_chat_ai`, `tin_nhan_chat_ai` và `dia_chi_khach_hang` đã có trong schema nhưng ứng dụng chưa dùng.

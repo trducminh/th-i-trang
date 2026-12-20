@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { formatVND } from "../utils/format";
 import { SafeImage } from "./common/SafeImage";
+import type { Product } from "../types";
 
 interface ChatMessage {
   id: string;
@@ -18,6 +19,17 @@ const SUGGESTION_CHIPS = [
   { icon: "🥂", label: "Set dạ tiệc & sự kiện", prompt: "Tôi cần tư vấn đầm hoặc set trang phục dự tiệc tối sang trọng, tinh tế." },
   { icon: "📏", label: "Hướng dẫn chọn size theo số đo", prompt: "Tôi cao 1m62 nặng 52kg (86-66-92), nên chọn size nào?" },
   { icon: "🌿", label: "Chọn chất liệu tự nhiên", prompt: "So sánh giúp tôi chất liệu Linen Pháp, Lụa Tơ Tằm và Wool Ý tại K&M Fashion." },
+];
+
+const FOR_YOU_PROMPTS = [
+  "Tôi cần tư vấn đầm dự tiệc tối sang trọng",
+  "Cách đo vòng ngực & eo để chọn size tại K&M",
+  "Gợi ý set đồ đi biển mát mẻ cho kỳ nghỉ hè",
+  "Mùa đông nên chọn áo khoác nào vừa ấm vừa thanh lịch?",
+  "Chọn quà tặng phụ kiện dưới 1 triệu",
+  "Túi xách nào hợp đi làm hằng ngày?",
+  "Phối giày và thắt lưng với quần âu thế nào cho chuẩn?",
+  "Người thấp nên chọn quần dáng gì để hack chiều cao?",
 ];
 
 export const StylistAIWidget: React.FC = () => {
@@ -163,6 +175,11 @@ export const StylistAIWidget: React.FC = () => {
     e.target.value = "";
   };
 
+  const viewProduct = (prod: Product) => {
+    closeStylist();
+    openQuickView(prod);
+  };
+
   const handleResetChat = () => {
     setMessages([]);
     setAttachedImage(null);
@@ -182,14 +199,10 @@ export const StylistAIWidget: React.FC = () => {
       >
         <span className="relative flex items-center justify-center w-7 h-7 rounded-full bg-[#2f5d50] text-[#ffdea9]">
           <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#1b3b32] animate-pulse" />
         </span>
         <div className="flex flex-col items-start leading-none">
           <span className="text-[11px] font-bold tracking-widest uppercase text-[#ffdea9]">
             STYLIST AI
-          </span>
-          <span className="text-[10px] text-emerald-200 hidden sm:block mt-0.5">
-            Tư vấn 24/7
           </span>
         </div>
       </button>
@@ -211,23 +224,15 @@ export const StylistAIWidget: React.FC = () => {
                   <div className="w-11 h-11 rounded-full border border-[#dfc194]/40 bg-[#132822] flex items-center justify-center shadow-inner text-[#f2e5d1] font-serif font-bold text-sm tracking-widest">
                     KM
                   </div>
-                  <span
-                    className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-400 border-2 border-[#1b3b32] rounded-full shadow-sm animate-pulse"
-                    title="Đang trực tuyến"
-                  />
                 </div>
                 <div className="flex flex-col">
                   <div className="flex items-center space-x-2">
                     <h2 className="font-semibold text-[15px] tracking-wide text-white">
                       K&amp;M Atelier Stylist
                     </h2>
-                    <span className="bg-[#e9d6b5] text-[#4d3b1b] text-[10px] font-bold px-1.5 py-0.5 rounded tracking-wider uppercase shadow-sm">
-                      AI CONCIERGE
-                    </span>
                   </div>
                   <div className="flex items-center text-xs text-emerald-300 font-light mt-0.5">
-                    <span className="inline-block w-1.5 h-1.5 bg-emerald-400 rounded-full mr-1.5" />
-                    <span className="truncate">Trực tuyến • Tư vấn phối đồ &amp; chọn size</span>
+                    <span className="truncate">Tư vấn phối đồ &amp; chọn size</span>
                   </div>
                 </div>
               </div>
@@ -281,11 +286,6 @@ export const StylistAIWidget: React.FC = () => {
               ref={scrollRef}
               className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#f8faf9] custom-scrollbar"
             >
-              <div className="text-center my-1">
-                <span className="text-[11px] font-medium text-stone-400 bg-stone-200/60 px-2.5 py-0.5 rounded-full">
-                  Hôm nay
-                </span>
-              </div>
 
               {/* Welcome Card */}
               <div className="flex items-start space-x-2.5 max-w-[95%]">
@@ -351,24 +351,16 @@ export const StylistAIWidget: React.FC = () => {
                     Gợi ý dành cho bạn:
                   </p>
                   <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void sendMessage("Tôi cần tư vấn đầm dự tiệc tối sang trọng")
-                      }
-                      className="text-xs bg-white text-[#234a3f] hover:bg-[#2f5d50] hover:text-white border border-[#2f5d50]/30 rounded-lg px-3 py-1.5 transition-all text-left shadow-xs"
-                    >
-                      &ldquo;Tôi cần tư vấn đầm dự tiệc tối sang trọng&rdquo;
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void sendMessage("Cách đo vòng ngực & eo để chọn size tại K&M")
-                      }
-                      className="text-xs bg-white text-[#234a3f] hover:bg-[#2f5d50] hover:text-white border border-[#2f5d50]/30 rounded-lg px-3 py-1.5 transition-all text-left shadow-xs"
-                    >
-                      &ldquo;Cách đo vòng ngực &amp; eo để chọn size&rdquo;
-                    </button>
+                    {FOR_YOU_PROMPTS.map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        onClick={() => void sendMessage(prompt)}
+                        className="text-xs bg-white text-[#234a3f] hover:bg-[#2f5d50] hover:text-white border border-[#2f5d50]/30 rounded-lg px-3 py-1.5 transition-all text-left shadow-xs"
+                      >
+                        &ldquo;{prompt}&rdquo;
+                      </button>
+                    ))}
                   </div>
                 </div>
               )}
@@ -432,7 +424,7 @@ export const StylistAIWidget: React.FC = () => {
                             >
                               <button
                                 type="button"
-                                onClick={() => openQuickView(prod)}
+                                onClick={() => viewProduct(prod)}
                                 className="w-12 h-16 rounded-lg overflow-hidden shrink-0 bg-stone-100"
                               >
                                 <SafeImage
@@ -444,7 +436,7 @@ export const StylistAIWidget: React.FC = () => {
                               <div className="flex-1 min-w-0">
                                 <button
                                   type="button"
-                                  onClick={() => openQuickView(prod)}
+                                  onClick={() => viewProduct(prod)}
                                   className="text-xs font-semibold text-stone-800 hover:text-primary truncate block w-full text-left"
                                 >
                                   {prod.name}
@@ -459,7 +451,7 @@ export const StylistAIWidget: React.FC = () => {
                                   <div className="flex items-center gap-1.5">
                                     <button
                                       type="button"
-                                      onClick={() => openQuickView(prod)}
+                                      onClick={() => viewProduct(prod)}
                                       className="text-[11px] px-2 py-0.5 rounded bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium"
                                     >
                                       Xem
@@ -570,12 +562,6 @@ export const StylistAIWidget: React.FC = () => {
                 </button>
               </form>
 
-              <footer className="mt-2.5 flex items-center justify-between text-[11px] text-stone-400 px-1 border-t border-stone-100 pt-1.5">
-                <span className="truncate">Hỗ trợ tư vấn phối đồ &amp; chọn size</span>
-                <span className="font-medium text-[#234a3f] flex-shrink-0 ml-2">
-                  Shop K&amp;M Fashion
-                </span>
-              </footer>
             </div>
           </div>
         </div>

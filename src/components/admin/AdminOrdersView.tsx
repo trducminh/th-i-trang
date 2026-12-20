@@ -22,7 +22,8 @@ const STATUS_CLASS: Record<string, string> = {
 };
 
 export const AdminOrdersView: React.FC = () => {
-  const { updateOrderStatus, confirmOrderPayment, showToast, searchQuery } = useStore();
+  const { updateOrderStatus, confirmOrderPayment, showToast, searchQuery, currentAdmin } = useStore();
+  const readOnly = currentAdmin?.roleKey === "stylist";
   const [status, setStatus] = useState("");
   const [payment, setPayment] = useState("");
   const [from, setFrom] = useState("");
@@ -235,7 +236,7 @@ export const AdminOrdersView: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap gap-2 pt-2">
-              {NEXT_STATUS[selected.status].map((next) => (
+              {!readOnly && NEXT_STATUS[selected.status].map((next) => (
                 <button
                   key={next}
                   type="button"
@@ -248,7 +249,7 @@ export const AdminOrdersView: React.FC = () => {
                   {next === "Đã hủy" ? "Hủy đơn" : `Chuyển: ${next}`}
                 </button>
               ))}
-              {selected.paymentStatus === "Chờ thanh toán" && selected.paymentMethod !== "cod" && selected.status !== "Đã hủy" && (
+              {!readOnly && selected.paymentStatus === "Chờ thanh toán" && selected.paymentMethod !== "cod" && selected.status !== "Đã hủy" && (
                 <button
                   type="button"
                   disabled={busy}

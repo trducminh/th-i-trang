@@ -65,8 +65,7 @@ export const NewArrivalsView: React.FC = () => {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-space-md">
             <div className="max-w-3xl space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary-fixed/40 text-primary font-caption text-caption rounded-full uppercase tracking-widest font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                <span>Bộ sưu tập thu đông 2025</span>
+                <span>Hàng mới về</span>
               </div>
               <h1 className="font-display text-[34px] sm:text-display text-primary tracking-tight font-light uppercase">
                 BỘ SƯU TẬP MỚI VỀ
@@ -116,9 +115,6 @@ export const NewArrivalsView: React.FC = () => {
               </button>
             ))}
           </div>
-          <span className="hidden md:inline-block font-body-sm text-body-sm text-outline shrink-0">
-            Cập nhật hàng tuần tại Showroom K&amp;M
-          </span>
         </div>
       </section>
 

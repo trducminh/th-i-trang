@@ -30,20 +30,23 @@ flowchart LR
 ```mermaid
 flowchart LR
   S([super_admin])
-  K([inventory])
-  O([orders])
+  O([orders: đơn hàng & kho])
   T([stylist])
+  N([Nhân sự chưa có tài khoản])
   subgraph admin[Trang quản trị]
     A1(Xem Dashboard, sửa hồ sơ)
     A2(Quản lý sản phẩm, tồn kho)
     A3(Quản lý đơn hàng)
     A4(Quản lý mã giảm giá)
+    A8(Xem sản phẩm, đơn hàng)
     A5(Mời, khóa, xóa admin)
+    A6(Gửi yêu cầu cấp tài khoản)
+    A7(Duyệt / từ chối yêu cầu)
   end
-  K --> A1 & A2
-  O --> A1 & A3 & A4
-  T --> A1
-  S --> A1 & A2 & A3 & A4 & A5
+  N --> A6
+  O --> A1 & A2 & A3 & A4
+  T --> A1 & A8
+  S --> A1 & A2 & A3 & A4 & A5 & A7
 ```
 
 ## Đặc tả use case "Đặt hàng"
@@ -53,8 +56,8 @@ flowchart LR
 | Tác nhân | Thành viên |
 | Điều kiện trước | Đã đăng nhập; giỏ hàng có ít nhất một sản phẩm |
 | Luồng chính | 1. Khách xem lại giỏ, nhập mã giảm giá (nếu có), chọn phương thức thanh toán.<br>2. Khách nhập thông tin giao hàng.<br>3. Khách bấm "Hoàn tất đặt hàng".<br>4. Server tính lại giá từ DB, kiểm tra tồn kho và mã giảm giá.<br>5. Server tạo đơn, trừ kho, trừ lượt dùng mã trong một transaction.<br>6. Hệ thống hiện mã đơn và hướng dẫn thanh toán. |
-| Luồng thay thế | 4a. Hết hàng hoặc không đủ số lượng: báo lỗi, không tạo đơn.<br>4b. Mã hết hạn, hết lượt hoặc chưa đủ đơn tối thiểu: báo lỗi, không tạo đơn.<br>6a. Thẻ / ví điện tử: mở cổng thanh toán mô phỏng. Nếu thất bại, đơn vẫn giữ và khách thử lại được trong 30 phút. |
-| Điều kiện sau | Đơn ở trạng thái "Chờ xác nhận", tồn kho đã giảm, giỏ hàng trống |
+| Luồng thay thế | 4a. Hết hàng hoặc không đủ số lượng: báo lỗi, không tạo đơn.<br>4b. Mã hết hạn, hết lượt hoặc chưa đủ đơn tối thiểu: báo lỗi, không tạo đơn.<br>6a. Chưa có thanh toán thật: mọi phương thức (kể cả COD) được ghi "Đã thanh toán" ngay. |
+| Điều kiện sau | Đơn ở trạng thái "Hoàn thành", đã thanh toán, khách được cộng điểm, tồn kho đã giảm, giỏ hàng trống |
 
 ## Đặc tả use case "Xử lý đơn hàng"
 

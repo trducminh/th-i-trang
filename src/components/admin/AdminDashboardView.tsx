@@ -12,9 +12,10 @@ type PeriodFilter = "day" | "week" | "month";
 export const AdminDashboardView: React.FC = () => {
   const { orders, updateOrderStatus, navigate, showToast, searchQuery, currentAdmin } = useStore();
   const canSeeOrders = canAccess(currentAdmin, "admin-orders");
+  const canManageProducts = canAccess(currentAdmin, "admin-products");
 
   const [period, setPeriod] = useState<PeriodFilter>("month");
-  const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(9);
+  const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [showAllOrders, setShowAllOrders] = useState(false);
 
@@ -95,10 +96,20 @@ export const AdminDashboardView: React.FC = () => {
     REVENUE_MONTHS.find((m) => m.isPeak) ||
     REVENUE_MONTHS[REVENUE_MONTHS.length - 1] || { label: "-", revenue: 0, orders: 0 };
 
+  const niceMax = (v: number) => {
+    if (v <= 0) return 4;
+    const step = Math.pow(10, Math.floor(Math.log10(v)));
+    return Math.ceil(v / step) * step;
+  };
+  const maxRevenue = niceMax(Math.max(0, ...REVENUE_MONTHS.map((m) => m.revenue)));
+  const maxOrders = niceMax(Math.max(0, ...REVENUE_MONTHS.map((m) => m.orders)));
+  const fmtAxis = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(1)}M`;
+  const trendIcon = (d: string) => (d.startsWith("-") ? "trending_down" : "trending_up");
+
   // SVG chart polyline coords
   const polyPoints = REVENUE_MONTHS.map((m, idx) => {
     const x = 73 + idx * 57;
-    const y = Math.round(220 - (m.orders / 220) * 185);
+    const y = Math.round(220 - (m.orders / maxOrders) * 185);
     return `${x},${y}`;
   }).join(" ");
 
@@ -107,15 +118,6 @@ export const AdminDashboardView: React.FC = () => {
       {/* Header & Toolbar */}
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-space-lg mb-space-lg">
         <div className="flex flex-col gap-space-xs">
-          <div className="flex items-center gap-space-xs text-on-surface-variant">
-            <span className="font-caption text-caption tracking-widest uppercase text-surface-tint">
-              Atelier Intelligence Center
-            </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-surface-tint" />
-            <span className="font-body-sm text-body-sm">
-              Cập nhật trực tiếp • GMT+7
-            </span>
-          </div>
           <h1 className="font-headline-lg text-headline-lg text-primary tracking-tight font-light">
             Tổng Quan Hoạt Động &amp; Doanh Thu
           </h1>
@@ -150,11 +152,18 @@ export const AdminDashboardView: React.FC = () => {
               calendar_today
             </span>
             <span className="font-body-sm text-body-sm text-on-surface">
-              {period === "day" ? "1 ngày" : period === "week" ? "7 ngày" : "30 ngày"} gần nhất
+              {period === "day" ? "1 ngày" : period === "week" ? "7 ngày" : "30 ngày"}:
             </span>
-            <span className="material-symbols-outlined text-[14px] text-outline">arrow_forward</span>
+            {period !== "day" && (
+              <>
+                <span className="font-body-sm text-body-sm text-on-surface font-medium">
+                  {stats ? stats.from.split("-").reverse().join("/") : "…"}
+                </span>
+                <span className="material-symbols-outlined text-[14px] text-outline">arrow_forward</span>
+              </>
+            )}
             <span className="font-body-sm text-body-sm text-on-surface font-medium">
-              {stats ? stats.from.split("-").reverse().join("/") : "…"}
+              {stats ? stats.to.split("-").reverse().join("/") : "…"}
             </span>
           </div>
 
@@ -179,7 +188,7 @@ export const AdminDashboardView: React.FC = () => {
             </div>
             <div className="flex items-center gap-1 mt-space-xs">
               <span className="material-symbols-outlined text-[16px] text-surface-tint">
-                trending_up
+                {trendIcon(kpiStats.delta)}
               </span>
               <span className="font-label-sm text-label-sm font-semibold text-surface-tint">
                 {kpiStats.delta}
@@ -205,7 +214,7 @@ export const AdminDashboardView: React.FC = () => {
             </div>
             <div className="flex items-center gap-1 mt-space-xs">
               <span className="material-symbols-outlined text-[16px] text-surface-tint">
-                trending_up
+                {trendIcon(kpiStats.orderDelta)}
               </span>
               <span className="font-label-sm text-label-sm font-semibold text-surface-tint">
                 {kpiStats.orderDelta}
@@ -288,9 +297,11 @@ export const AdminDashboardView: React.FC = () => {
             <h2 className="font-title-md text-title-md text-error font-semibold">
               Cảnh báo sắp hết hàng ({stats.lowStock.length} sản phẩm dưới 20% tồn kho tối đa)
             </h2>
-            <button type="button" onClick={() => navigate("admin-products")} className="text-label-md text-primary hover:underline">
-              Quản lý kho
-            </button>
+            {canManageProducts && (
+              <button type="button" onClick={() => navigate("admin-products")} className="text-label-md text-primary hover:underline">
+                Quản lý kho
+              </button>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             {stats.lowStock.slice(0, 12).map((p) => (
@@ -315,7 +326,7 @@ export const AdminDashboardView: React.FC = () => {
                 Tăng Trưởng Doanh Thu &amp; Khối Lượng Đơn Hàng
               </h2>
               <p className="font-body-sm text-body-sm text-on-surface-variant">
-                Tổng hợp chuỗi phân tích T1 - T12 Atelier K&amp;M (Đơn vị: Triệu VNĐ &amp; Số đơn)
+                Doanh thu và số đơn theo tháng (Đơn vị: Triệu VNĐ &amp; Số đơn)
               </p>
             </div>
             <div className="flex items-center gap-space-md">
@@ -352,15 +363,15 @@ export const AdminDashboardView: React.FC = () => {
                 <line key={yPos} stroke="#ECEFEC" strokeWidth="1" x1="40" x2="740" y1={yPos} y2={yPos} />
               ))}
 
-              <text fill="#717975" fontSize="10" textAnchor="end" x="32" y="24">300M</text>
-              <text fill="#717975" fontSize="10" textAnchor="end" x="32" y="74">225M</text>
-              <text fill="#717975" fontSize="10" textAnchor="end" x="32" y="124">150M</text>
-              <text fill="#717975" fontSize="10" textAnchor="end" x="32" y="174">75M</text>
+              <text fill="#717975" fontSize="10" textAnchor="end" x="32" y="24">{fmtAxis(maxRevenue * 1)}</text>
+              <text fill="#717975" fontSize="10" textAnchor="end" x="32" y="74">{fmtAxis(maxRevenue * 0.75)}</text>
+              <text fill="#717975" fontSize="10" textAnchor="end" x="32" y="124">{fmtAxis(maxRevenue * 0.5)}</text>
+              <text fill="#717975" fontSize="10" textAnchor="end" x="32" y="174">{fmtAxis(maxRevenue * 0.25)}</text>
               <text fill="#717975" fontSize="10" textAnchor="end" x="32" y="224">0</text>
 
               {REVENUE_MONTHS.map((m, idx) => {
                 const x = 62 + idx * 57;
-                const height = Math.round((m.revenue / 300) * 200);
+                const height = Math.round((m.revenue / maxRevenue) * 200);
                 const y = 220 - height;
                 const isSelected = hoveredMonthIdx === idx;
                 return (
@@ -376,7 +387,7 @@ export const AdminDashboardView: React.FC = () => {
                       height={height}
                       rx="2"
                       fill={isSelected ? "#154539" : "url(#barGradient)"}
-                      opacity={m.projected && !isSelected ? 0.5 : 1}
+                      opacity={1}
                     />
                     <text
                       x={x + 11}
@@ -403,7 +414,7 @@ export const AdminDashboardView: React.FC = () => {
 
               {REVENUE_MONTHS.map((m, idx) => {
                 const cx = 73 + idx * 57;
-                const cy = Math.round(220 - (m.orders / 220) * 185);
+                const cy = Math.round(220 - (m.orders / maxOrders) * 185);
                 const isSelected = hoveredMonthIdx === idx;
                 return (
                   <circle
@@ -427,14 +438,14 @@ export const AdminDashboardView: React.FC = () => {
               <span className="material-symbols-outlined text-[14px] text-surface-tint">
                 insights
               </span>
-              Tăng trưởng doanh thu bình quân chuỗi: +14.2% mỗi quý
+              Cao nhất: {fmtAxis(Math.max(0, ...REVENUE_MONTHS.map((m) => m.revenue)))} / tháng
             </span>
             <span className="text-on-surface font-medium">
               Đang chọn {activeMonth.label}:{" "}
               <strong className="text-primary">
-                {(activeMonth.revenue * 1_000_000).toLocaleString("vi-VN")} ₫
+                {Math.round(activeMonth.revenue * 1_000_000).toLocaleString("vi-VN")} ₫
               </strong>{" "}
-              ({activeMonth.orders} đơn{activeMonth.projected ? " • Dự báo" : ""})
+              ({activeMonth.orders} đơn)
             </span>
           </div>
         </div>
@@ -532,9 +543,6 @@ export const AdminDashboardView: React.FC = () => {
                   {orders.length} đơn đồng bộ
                 </span>
               </h2>
-              <p className="font-body-sm text-body-sm text-on-surface-variant">
-                Bao gồm đơn hàng mới đặt từ cửa hàng trực tuyến K&amp;M Fashion
-              </p>
             </div>
             <button
               type="button"
@@ -642,8 +650,8 @@ export const AdminDashboardView: React.FC = () => {
               {topProducts.map((prod, idx) => (
                 <div
                   key={prod.id}
-                  onClick={() => navigate("admin-products")}
-                  className="py-space-sm flex items-center gap-space-sm group cursor-pointer"
+                  onClick={canManageProducts ? () => navigate("admin-products") : undefined}
+                  className={`py-space-sm flex items-center gap-space-sm group ${canManageProducts ? "cursor-pointer" : ""}`}
                 >
                   <span
                     className={`w-6 h-6 rounded-full flex items-center justify-center font-label-sm text-label-sm font-bold flex-shrink-0 ${
@@ -694,7 +702,7 @@ export const AdminDashboardView: React.FC = () => {
             <div className="flex items-center justify-between border-b border-outline-variant/20 pb-3">
               <div>
                 <span className="font-caption text-caption uppercase tracking-widest text-secondary">
-                  Chi tiết đơn hàng Atelier
+                  Chi tiết đơn hàng
                 </span>
                 <h3 className="font-headline-sm text-headline-sm font-bold text-primary font-mono">
                   {selectedOrder.id}

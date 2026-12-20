@@ -1,6 +1,6 @@
 # K&M Fashion: Chức năng được làm như thế nào và hoạt động ra sao
 
-> Tài liệu này mô tả hệ thống **theo mã nguồn hiện tại** (14/12/2026).
+> Tài liệu này mô tả hệ thống **theo mã nguồn hiện tại** (16/12/2026).
 > - Chức năng cần có và lộ trình: [plans.md](plans.md)
 > - Tiến độ từng chức năng: [features.md](features.md)
 >
@@ -87,9 +87,8 @@ Trình duyệt (React)                    Server (Express)               Bên ng
 | Vai trò | Dashboard, hồ sơ cá nhân | Sản phẩm | Đơn hàng, mã giảm giá | Quản lý admin |
 |---|:---:|:---:|:---:|:---:|
 | `super_admin` | ✅ | ✅ | ✅ | ✅ |
-| `inventory` (kho) | ✅ | ✅ | | |
-| `orders` (đơn hàng) | ✅ | | ✅ | |
-| `stylist` | ✅ | | | |
+| `orders` (đơn hàng & kho) | ✅ | ✅ | ✅ | |
+| `stylist` (tư vấn viên) | ✅ | Chỉ xem | Chỉ xem đơn | |
 
 **Quên mật khẩu (khách hàng):**
 1. Khách nhập email. Server luôn trả cùng một kết quả, để người lạ không dò được email nào đã đăng ký.
@@ -110,7 +109,30 @@ Ba trang dùng danh sách sản phẩm đã tải sẵn và lọc ngay trên tr�
 |---|---|
 | Trang chủ `/` | Banner tự chuyển sau 6 giây. Sản phẩm lọc theo nhóm (áo đầm, quần tây, phụ kiện), 8 sản phẩm mỗi trang |
 | Hàng mới `/hang-moi` | Sản phẩm được đánh dấu mới hoặc có nhãn "MỚI", 6 sản phẩm mỗi trang |
-| Bán chạy `/ban-chay` | Sản phẩm được đánh dấu bán chạy hoặc đã bán từ 200 chiếc. Có tab Nữ / Phụ kiện; sắp xếp theo số đã bán, điểm đánh giá hoặc giá |
+| Bán chạy `/ban-chay` | Sản phẩm bán nhiều nhất trong 30 ngày gần nhất (hoặc được đánh dấu bán chạy). Có tab Nữ / Phụ kiện; sắp xếp theo số đã bán 30 ngày, điểm đánh giá hoặc giá |
+
+**Tiêu chí "Bán chạy":**
+
+| Mục | Quy định |
+|---|---|
+| Điều kiện | Thỏa 1 trong 2: quản trị viên bật cờ "Bán chạy", hoặc đã bán >= 1 chiếc trong 30 ngày gần nhất (không có ngưỡng tối thiểu) |
+| Đơn được tính | Chỉ đơn ở trạng thái "Hoàn thành". Đơn chờ xử lý, đang giao, đã hủy không tính |
+| Khoảng thời gian | 30 ngày gần nhất tính theo ngày đặt đơn (`ngay_dat`), tự trượt theo ngày hiện tại |
+| Thứ tự | Số đã bán 30 ngày giảm dần (mặc định); 3 sản phẩm đầu lên bục Top 3 |
+
+**Quy tắc xếp hạng** (xét riêng cho từng tab Toàn bộ / Nữ / Phụ kiện, theo thứ tự ưu tiên):
+
+| # | Tình huống | Trang hiển thị | Ghi chú dưới tiêu đề |
+|:---:|---|---|---|
+| 1 | Bình thường: có đơn trong 30 ngày gần nhất | Sản phẩm đã bán trong 30 ngày, xếp từ bán nhiều nhất xuống. Sản phẩm được bật cờ "Bán chạy" vẫn có mặt; nếu bán ít thì nằm cuối danh sách | "Sản phẩm được mua nhiều nhất trong 30 ngày qua" |
+| 2 | 30 ngày gần nhất không có đơn | Xếp theo số bán của 30 ngày liền trước đó (ngày 31 đến 60) | "30 ngày qua chưa có đơn hoàn thành. Đang xếp hạng theo số đã bán của 30 ngày trước đó" |
+| 3 | Cả 60 ngày không có đơn | Chỉ hiện sản phẩm được bật cờ | "60 ngày qua chưa có đơn hoàn thành. Đang hiển thị các sản phẩm được cửa hàng chọn" |
+
+> **Ví dụ** (hôm nay 16/12): "30 ngày gần nhất" là 16/11 - 16/12, "30 ngày liền trước đó" là 17/10 - 15/11. Tab Nữ có đơn trong tháng 12 thì dùng quy tắc 1; cùng lúc tab Phụ kiện không có đơn nào từ 16/11 thì dùng quy tắc 2.
+
+**Hiển thị:** trang không hiện số đã bán, phần trăm hay tồn kho trên bục Top 3 và thẻ sản phẩm; số liệu chỉ dùng để xếp hạng. Số "Đã bán" ở trang chi tiết sản phẩm vẫn là tổng cộng dồn từ khi mở bán.
+
+**Dữ liệu từ server:** mỗi sản phẩm có `soldLast30Days` (30 ngày gần nhất) và `soldPrev30Days` (ngày 31-60). Số ngày đặt bằng hằng `BESTSELLER_DAYS` trong `server/api.ts`.
 
 **Cách làm:** số đã bán không nhập tay mà cộng từ các đơn "Hoàn thành". Nội dung banner và bộ sưu tập nằm trong `server/content.ts`, không nằm trong database.
 
@@ -158,7 +180,9 @@ Nhờ điều kiện nằm trên URL, khách có thể chia sẻ link, tải l�
 ## 6. Bộ sưu tập và mua trọn bộ
 
 **Hoạt động:**
-1. Trang `/bo-suu-tap` cho lọc bộ sưu tập theo mùa và xem các bộ phối sẵn (look). Bấm vào điểm trên ảnh để xem món đồ tương ứng.
+> Giao diện Mix & Match đã gỡ khỏi trang `/bo-suu-tap`. Phần dưới mô tả logic server còn giữ.
+
+1. Trang `/bo-suu-tap` cho lọc bộ sưu tập theo mùa. Nút "Xem sản phẩm" mở trang sản phẩm lọc theo bộ sưu tập đó.
 2. Khách chọn size cho từng món. Danh sách chỉ có size còn hàng, mặc định là M nếu còn.
 3. Bấm "Mua trọn bộ": tất cả món được thêm vào giỏ, mỗi món giảm 10%. Một món hết size đã chọn thì không món nào được thêm.
 
@@ -221,7 +245,7 @@ Kiểm tra họ tên, SĐT, email, địa chỉ, phương thức thanh toán
 4. Kiểm tra mã giảm giá, tăng lượt đã dùng
 5. Tính phí ship và tổng tiền
 6. Tạo đơn #ORD-xxxx, lưu chi tiết đơn, trừ kho
-7. Tạo khoản thanh toán "Chờ thanh toán"
+7. Tạo khoản thanh toán "Đã thanh toán" (mọi phương thức), đơn ở trạng thái "Hoàn thành", cộng điểm tích lũy
 8. Xóa giỏ trong database
    │
    ▼  Xác nhận transaction
@@ -237,13 +261,13 @@ Trả về đơn hàng và danh sách sản phẩm với tồn kho mới
 
 | Phương thức | Hoạt động | Khi nào thành "Đã thanh toán" |
 |---|---|---|
-| COD | Trả tiền khi nhận hàng | Khi đơn chuyển sang "Hoàn thành" |
-| VietQR | Hiện mã QR có sẵn số tiền và mã đơn. Tài khoản nhận cấu hình bằng `VITE_VIETQR_*` | Khi admin bấm xác nhận đã nhận tiền |
-| Thẻ, ví điện tử | **Mô phỏng**, không có tiền thật, không hỏi thông tin thẻ. Có nút giả lập thành công và thất bại | Khi giả lập thành công |
+| COD | Trả tiền khi nhận hàng (chưa có thanh toán thật) | Ngay khi đặt hàng |
+| VietQR | Hiện mã QR có sẵn số tiền và mã đơn. Tài khoản nhận cấu hình bằng `VITE_VIETQR_*` | Ngay khi đặt hàng |
+| Thẻ, ví điện tử | Chưa có cổng thật, không hỏi thông tin thẻ | Ngay khi đặt hàng |
 
-Cổng mô phỏng dùng token hiệu lực 30 phút, chỉ người vừa đặt đơn mới nhận được. Tắt bằng `PAYMENT_SIMULATION=off`.
+Chưa có thanh toán thật nên mọi phương thức (kể cả COD) ghi "Đã thanh toán" ngay và đơn chuyển thẳng sang "Hoàn thành". Khách được cộng điểm, số đã bán của sản phẩm tăng ngay khi đặt.
 
-**Mã nguồn:** `CartView.tsx`, `POST /orders` và `POST /payments/simulate` trong `server/api.ts`
+**Mã nguồn:** `CartView.tsx`, `POST /orders` trong `server/api.ts`
 
 ---
 
@@ -253,7 +277,7 @@ Cổng mô phỏng dùng token hiệu lực 30 phút, chỉ người vừa đặ
 |---|---|
 | Đăng ký | Kiểm tra email, số điện thoại không trùng; mật khẩu từ 6 ký tự. Đăng ký xong được đăng nhập luôn |
 | Lịch sử đơn | Server chỉ trả đơn của khách đang đăng nhập |
-| Hủy đơn | Chỉ khi đơn còn "Chờ xác nhận". Kho và lượt mã giảm giá được hoàn lại |
+| Hủy đơn | Chỉ khi đơn còn "Chờ xác nhận" (đơn mới hoàn thành ngay nên không tự hủy được). Kho và lượt mã giảm giá được hoàn lại |
 | Yêu thích | Bấm trái tim để lưu hoặc bỏ. Thành viên được lưu vào database; khách vãng lai lưu trong trình duyệt và được gộp vào tài khoản khi đăng nhập |
 | Số đo | Chiều cao, cân nặng, ba vòng. Server từ chối số vô lý, ví dụ chiều cao ngoài 100-230cm. Stylist AI dùng số đo này |
 | Tích điểm | Mỗi 10.000đ của đơn "Hoàn thành" được 1 điểm |
@@ -320,6 +344,7 @@ Hệ thống lưu lại quản trị viên đã xử lý đơn.
 | Danh sách | Tìm kiếm, lọc theo danh mục và trạng thái, sắp xếp theo giá hoặc tồn kho |
 | Sửa nhanh | Sửa tên, giá và tồn kho từng biến thể. Chỉ gửi biến thể đã sửa, để không ghi đè tồn kho vừa thay đổi do có đơn mới |
 | Thêm mới | Nhập thông tin, ảnh, size, màu và bảng tồn kho size x màu. Server tạo một biến thể cho mỗi cặp |
+| Thêm nhiều | Đọc file CSV ngay trên trình duyệt, kiểm tra từng dòng và cho sửa trong bảng xem trước. Server kiểm tra lại rồi ghi tất cả trong một transaction, một dòng lỗi thì không ghi dòng nào |
 | SKU | Kiểm tra trùng khi rời ô nhập và khi lưu |
 | Ảnh | Tối đa 5 ảnh, mỗi ảnh 5MB. Lưu trong thư mục `uploads/` với tên ngẫu nhiên |
 | Xóa | Sản phẩm chưa bán thì xóa hẳn. Sản phẩm đã có trong đơn thì chỉ bị ẩn, để giữ lịch sử đơn |
@@ -374,15 +399,14 @@ Mọi đường dẫn đều bắt đầu bằng `/api`.
 | `GET /products` | Mọi người | Lọc, phân trang sản phẩm |
 | `GET /products/:id/reviews` | Mọi người | Xem đánh giá |
 | `POST /products/:id/reviews` | Thành viên đã mua | Gửi đánh giá |
-| `GET /products/check-sku` | Kho | Kiểm tra SKU |
-| `POST /products`, `PATCH /products/:id`, `POST /products/delete` | Kho | Thêm, sửa, xóa sản phẩm |
+| `GET /products/check-sku` | Đơn hàng & kho | Kiểm tra SKU |
+| `POST /products`, `PATCH /products/:id`, `POST /products/delete` | Đơn hàng & kho | Thêm, sửa, xóa sản phẩm |
 | `POST /uploads` | Mọi admin | Tải ảnh lên |
 | `GET /coupons` | Mọi người | Mã đang dùng được |
-| `GET, POST /admin/coupons`, `PATCH, DELETE /admin/coupons/:id` | Đơn hàng | Quản lý mã giảm giá |
+| `GET, POST /admin/coupons`, `PATCH, DELETE /admin/coupons/:id` | Đơn hàng & kho | Quản lý mã giảm giá |
 | `POST /orders` | Thành viên | Đặt hàng |
-| `POST /payments/simulate` | Người có token của đơn | Thanh toán mô phỏng |
-| `GET /orders` | Đơn hàng | Danh sách đơn |
-| `PATCH /orders/:id/status`, `PATCH /orders/:id/payment` | Đơn hàng | Đổi trạng thái, xác nhận đã nhận tiền |
+| `GET /orders` | Đơn hàng & kho, tư vấn viên | Danh sách đơn |
+| `PATCH /orders/:id/status`, `PATCH /orders/:id/payment` | Đơn hàng & kho | Đổi trạng thái, xác nhận đã nhận tiền |
 | `POST /customers/register`, `/customers/login`, `/customers/logout` | Mọi người | Tài khoản khách |
 | `POST /password/forgot`, `/password/reset` | Mọi người | Quên, đặt lại mật khẩu |
 | `GET, PUT /customers/me/cart`, `POST /customers/me/cart/merge` | Thành viên | Đọc, lưu, gộp giỏ hàng |
@@ -413,7 +437,7 @@ Cả hai tự tạo lại database `web_thoi_trang_ai_test`, không đụng data
 ## 15. Giới hạn hiện tại
 
 **Chưa làm thật:**
-- Thẻ và ví điện tử chỉ là mô phỏng. VietQR không tự đối soát, admin phải xác nhận thủ công.
+- Thẻ, ví điện tử và VietQR chỉ là mô phỏng, không đối soát. Mọi đơn mới được coi là đã thanh toán và hoàn thành ngay, nên khách và admin không hủy được đơn mới; luồng trạng thái ở mục 11 chỉ còn áp dụng cho đơn cũ "Chờ xác nhận".
 - Tab "Tạo tài khoản Quản trị" ở trang đăng nhập chỉ hiện thông báo, không gửi yêu cầu. Muốn thêm admin phải dùng chức năng mời.
 - Dòng "Xác thực 2 bước đang kích hoạt" ở trang cài đặt chỉ là chữ trang trí.
 - Lịch sử chat với Stylist AI mất khi tải lại trang; hai bảng `phien_chat_ai` và `tin_nhan_chat_ai` chưa được dùng.
@@ -421,5 +445,5 @@ Cả hai tự tạo lại database `web_thoi_trang_ai_test`, không đụng data
 
 **Lưu ý khi triển khai:**
 - Bộ đếm giới hạn lượt gọi và khóa đăng nhập nằm trong bộ nhớ server, khởi động lại là mất.
-- Phải đặt `JWT_SECRET`, `APP_URL` và `SMTP_*` (`SMTP_*` và `PAYMENT_SIMULATION` chưa có trong `.env.example`). Thiếu `JWT_SECRET` thì server không chạy ở chế độ production.
+- Phải đặt `JWT_SECRET`, `APP_URL` và `SMTP_*` (`SMTP_*` chưa có trong `.env.example`). Thiếu `JWT_SECRET` thì server không chạy ở chế độ production.
 - Màu sản phẩm chỉ lưu tên. Mã màu hiển thị được suy ra từ tên, nên màu có tên lạ sẽ hiện màu xám.

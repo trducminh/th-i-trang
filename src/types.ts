@@ -27,7 +27,16 @@ export type ProductCategoryKey =
   | "trang-suc"
   | "kinh-mat"
   | "tui-xach"
-  | "phu-kien";
+  | "phu-kien"
+  | `dm-${number}`;
+
+export type CollectionTag = "ss25" | "fw24" | "capsule" | "evening" | `bst-${number}`;
+
+export interface CategoryOption {
+  key: ProductCategoryKey;
+  label: string;
+  group: "ao-dam" | "quan-tay" | "phu-kien";
+}
 
 export type ProductBadge = "MỚI" | "BÁN CHẠY" | "GIỚI HẠN" | "TIÊU CHUẨN" | "MẪU THỬ" | string;
 
@@ -50,7 +59,7 @@ export interface Product {
   category: ProductCategoryKey;
   categoryLabel: string;
   filterGroup: "ao-dam" | "quan-tay" | "phu-kien";
-  collectionTag: "ss25" | "fw24" | "capsule" | "evening";
+  collectionTag: CollectionTag;
   price: number;
   originalPrice?: number;
   discountBadge?: string;
@@ -60,6 +69,8 @@ export interface Product {
   bestsellerRank?: number;
   bestsellerTab?: "women" | "accessories";
   soldCount: number;
+  soldLast30Days?: number;
+  soldPrev30Days?: number;
   stock: number;
   maxStock: number;
   rating: number;
@@ -138,7 +149,7 @@ export interface Order {
 
 export interface CollectionCard {
   id: string;
-  category: "ss25" | "fw24" | "capsule" | "evening";
+  category: CollectionTag;
   seasonBadge: string;
   designCount: number;
   tagLeft: string;
@@ -188,7 +199,7 @@ export interface AdminUser {
   phone: string;
   roleTitle: string;
   roleBadge: string;
-  roleKey: "super_admin" | "inventory" | "orders" | "stylist";
+  roleKey: "super_admin" | "orders" | "stylist";
   branch: string;
   joinedAt: string;
   lastLogin: string;
@@ -197,6 +208,17 @@ export interface AdminUser {
   active: boolean;
   online: boolean;
   isOwner?: boolean;
+}
+
+/** Yêu cầu cấp tài khoản quản trị đang chờ Super Admin duyệt */
+export interface AdminRequest {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  roleKey: Exclude<AdminUser["roleKey"], "super_admin">;
+  roleBadge: string;
+  createdAt: string;
 }
 
 export interface CustomerProfile {
@@ -283,6 +305,7 @@ export interface AdminCoupon {
 export interface AdminStats {
   period: "day" | "week" | "month";
   from: string;
+  to: string;
   revenue: number;
   orders: number;
   avgOrderValue: number;

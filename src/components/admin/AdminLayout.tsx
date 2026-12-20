@@ -188,10 +188,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
             <div className="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm">
               <span className="material-symbols-outlined text-[16px]">home</span>
-              <span>/</span>
-              <span className="font-label-md text-label-md text-on-surface font-medium">
-                Atelier Portal
-              </span>
             </div>
 
             <div className="hidden md:flex items-center bg-surface-container-low px-space-md py-1.5 rounded-lg w-72 gap-space-xs">
@@ -231,7 +227,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 <div className="absolute right-0 top-full mt-2 w-80 bg-surface-container-lowest rounded-xl shadow-xl border border-outline-variant/30 p-3 z-50 space-y-2">
                   <div className="flex items-center justify-between border-b border-outline-variant/20 pb-2">
                     <span className="font-label-md font-semibold text-on-surface">
-                      Thông báo Atelier ({pendingOrdersCount})
+                      Đơn mới nhất • {pendingOrdersCount} chờ xác nhận
                     </span>
                     <button
                       type="button"
@@ -286,10 +282,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 </div>
                 <div className="hidden sm:flex flex-col text-left">
                   <span className="font-label-md text-label-md text-on-surface font-medium leading-tight">
-                    {currentAdmin?.name || "Minh Hoàng"}
+                    {currentAdmin?.name}
                   </span>
                   <span className="font-caption text-caption text-on-surface-variant">
-                    {currentAdmin?.roleBadge || "Super Admin"}
+                    {currentAdmin?.roleBadge}
                   </span>
                 </div>
                 <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
@@ -349,10 +345,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
         <footer className="w-full bg-surface-container-lowest py-space-md border-t border-outline-variant/20 mt-auto">
           <div className="px-4 md:px-space-lg flex flex-col sm:flex-row items-center justify-between gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
-            <span>© 2025 K&amp;M Admin Portal. Hệ thống quản trị thời trang cao cấp.</span>
-            <span className="font-caption text-caption uppercase tracking-wider text-outline">
-              Haute Couture &amp; Ready-to-wear Atelier
-            </span>
+            <span>© {new Date().getFullYear()} K&amp;M Fashion</span>
           </div>
         </footer>
       </div>

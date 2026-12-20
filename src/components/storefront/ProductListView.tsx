@@ -6,20 +6,6 @@ import { Product, ProductCategoryKey } from "../../types";
 import { api, ProductPage } from "../../api";
 import { SafeImage } from "../common/SafeImage";
 
-const CATEGORY_OPTIONS: Array<{
-  key: "all" | ProductCategoryKey;
-  label: string;
-}> = [
-  { key: "all", label: "Tất cả sản phẩm" },
-  { key: "ao-blazer", label: "Áo Sơ Mi & Blazer" },
-  { key: "quan-tay", label: "Quần Âu & Trousers" },
-  { key: "vay-dam", label: "Váy & Đầm Lụa" },
-  { key: "trang-suc", label: "Trang Sức Thủ Công" },
-  { key: "kinh-mat", label: "Kính Mắt Gọng Gỗ" },
-  { key: "tui-xach", label: "Túi Xách Da Mộc" },
-  { key: "phu-kien", label: "Phụ Kiện Khác" },
-];
-
 const SIZE_OPTIONS = ["XS", "S", "M", "L", "XL"];
 
 const COLOR_SWATCHES = [
@@ -46,7 +32,13 @@ export const ProductListView: React.FC = () => {
     wishlist,
     toggleWishlist,
     showToast,
+    categories,
+    collections,
   } = useStore();
+  const CATEGORY_OPTIONS: Array<{ key: "all" | ProductCategoryKey; label: string }> = [
+    { key: "all", label: "Tất cả sản phẩm" },
+    ...categories,
+  ];
 
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
@@ -62,6 +54,7 @@ export const ProductListView: React.FC = () => {
   const selectedSizes = (params.get("size") || "").split(",").filter(Boolean);
   const selectedColor =
     COLOR_SWATCHES.find((c) => c.matchText.toLowerCase() === params.get("color"))?.name || null;
+  const selectedCollection = collections.find((c) => c.category === params.get("collection")) || null;
   const sortBy = SORT_KEYS.find((k) => k === params.get("sort")) || "newest";
   const pageSize = PAGE_SIZES.find((n) => n === num("limit", 8)) || 8;
 
@@ -161,6 +154,7 @@ export const ProductListView: React.FC = () => {
 
   const hasActiveFilters =
     selectedCategory !== "all" ||
+    selectedCollection !== null ||
     minPrice > 0 ||
     maxPrice !== MAX_PRICE ||
     selectedSizes.length > 0 ||
@@ -186,8 +180,7 @@ export const ProductListView: React.FC = () => {
           </nav>
 
           <div className="flex items-center gap-space-sm text-caption font-caption tracking-widest uppercase text-secondary">
-            <span className="inline-block w-2 h-2 rounded-full bg-primary animate-pulse" />
-            <span>Bộ sưu tập May Đo Thu Đông 2025 • Tuyển chọn Atelier</span>
+            <span>Tất cả sản phẩm</span>
           </div>
         </div>
       </section>
@@ -292,7 +285,7 @@ export const ProductListView: React.FC = () => {
                     Khoảng Giá (VNĐ)
                   </span>
                   <span className="font-caption text-caption text-secondary font-medium">
-                    0đ – 3.500.000đ
+                    0đ – {priceDraft.max.toLocaleString("vi-VN")}đ
                   </span>
                 </div>
                 <input
@@ -454,10 +447,6 @@ export const ProductListView: React.FC = () => {
                   </span>{" "}
                   thiết kế
                 </span>
-                <span className="hidden md:inline-block w-1.5 h-1.5 rounded-full bg-outline-variant" />
-                <span className="hidden md:inline-block font-label-sm text-label-sm uppercase tracking-wider text-outline">
-                  Bộ sưu tập sẵn sàng
-                </span>
               </div>
 
               <div className="flex items-center gap-space-sm self-end sm:self-auto">
@@ -526,6 +515,20 @@ export const ProductListView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
+                      className="hover:text-error flex items-center"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">
+                        close
+                      </span>
+                    </button>
+                  </span>
+                )}
+                {selectedCollection && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container-high text-primary font-body-sm text-body-sm">
+                    Bộ sưu tập: {selectedCollection.title}
+                    <button
+                      type="button"
+                      onClick={() => updateParams({ collection: null })}
                       className="hover:text-error flex items-center"
                     >
                       <span className="material-symbols-outlined text-[14px]">
@@ -695,7 +698,7 @@ export const ProductListView: React.FC = () => {
                                 <span
                                   key={i}
                                   className="material-symbols-outlined text-[14px]"
-                                  style={{ fontVariationSettings: '"FILL" 1' }}
+                                  style={{ fontVariationSettings: i < Math.round(product.rating) ? '"FILL" 1' : '"FILL" 0' }}
                                 >
                                   star
                                 </span>

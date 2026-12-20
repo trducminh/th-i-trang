@@ -1,7 +1,7 @@
 # K&M Fashion: Theo dõi tiến độ chức năng
 
 > Mô tả chi tiết từng chức năng: xem [plans.md](plans.md).
-> Cập nhật lần cuối: 14/12/2026
+> Cập nhật lần cuối: 16/12/2026
 
 ## Chú thích
 
@@ -15,12 +15,12 @@
 
 | | Số lượng |
 |---|:---:|
-| ✅ Đã xong | 86 |
+| ✅ Đã xong | 88 |
 | 🟡 Làm một phần | 0 |
-| ❌ Chưa làm | 1 |
-| **Tổng** | **87** |
+| ❌ Chưa làm | 2 |
+| **Tổng** | **90** |
 
-> Dữ liệu lưu trong MySQL (`web_thoi_trang_ai`). Kiểm thử: `npm test` chạy 62 test (Vitest + Supertest), `npm run test:e2e` chạy 9 kịch bản Playwright, cả hai dùng database riêng `web_thoi_trang_ai_test`.
+> Dữ liệu lưu trong MySQL (`web_thoi_trang_ai`). Kiểm thử: `npm test` chạy 67 test (Vitest + Supertest), `npm run test:e2e` chạy 11 kịch bản Playwright, cả hai dùng database riêng `web_thoi_trang_ai_test`.
 
 ---
 
@@ -66,9 +66,9 @@
 | Trạng thái | Chức năng | Ghi chú |
 |:---:|---|---|
 | ✅ | Trang Hàng mới | |
-| ✅ | Trang Bán chạy (tab Nữ / Phụ kiện) | |
-| ✅ | Trang Bộ sưu tập, lọc theo mùa, điểm bấm trên ảnh look | |
-| ✅ | "Mua trọn bộ" giảm 10% | Chọn size từng món; server kiểm tra món thuộc look và tính giảm |
+| ✅ | Trang Bán chạy (tab Nữ / Phụ kiện) | Xếp theo số bán nhiều nhất trong 30 ngày gần nhất (`soldLast30Days`), kèm sản phẩm bật cờ thủ công; 30 ngày không có đơn thì dùng 30 ngày trước đó (`soldPrev30Days`) |
+| ✅ | Trang Bộ sưu tập, lọc theo mùa | Nút "Xem sản phẩm" mở `/san-pham?collection=<mã>` |
+| ❌ | "Mua trọn bộ" giảm 10% (Mix & Match) | Đã gỡ giao diện vì bộ phối cố định trong `server/content.ts`, admin không thêm được. Logic giá ở server vẫn giữ |
 | ✅ | `soldCount` tính từ đơn thật | Tổng số lượng trong các đơn "Hoàn thành" |
 
 ### 5. Giỏ hàng
@@ -81,6 +81,7 @@
 | ✅ | Lưu giỏ khi tải lại trang (localStorage / DB) | Thành viên lưu DB, gộp giỏ khi đăng nhập; khách vãng lai lưu localStorage |
 | ✅ | Chặn số lượng vượt tồn kho | Ở giỏ hàng và ở server khi đặt hàng |
 | ✅ | Bảng `coupons` (hạn dùng, số lượt, đơn tối thiểu) | Bảng `ma_giam_gia` |
+| ✅ | Tự áp mã giảm giá tốt nhất | `StoreContext`: chọn mã giảm nhiều nhất, khách vẫn nhập hoặc gỡ được |
 
 ### 6. Thanh toán
 | Trạng thái | Chức năng | Ghi chú |
@@ -88,9 +89,9 @@
 | ✅ | Quy trình 3 bước | Phải đăng nhập mới đặt được hàng; server chặn 401 |
 | ✅ | Kiểm tra họ tên, số điện thoại, địa chỉ | Thêm kiểm tra định dạng email |
 | ✅ | Đặt hàng, trang báo thành công | Lưu DB, trả mã `#ORD-xxxx` |
-| ✅ | Thanh toán COD | |
-| ✅ | VietQR | Ảnh QR thật (img.vietqr.io) có số tiền và mã đơn; admin bấm "Xác nhận đã nhận tiền" |
-| ✅ | Thẻ / Ví điện tử | Dạng mô phỏng đúng kế hoạch, không có tiền thật; tắt bằng `PAYMENT_SIMULATION=off` |
+| ✅ | Thanh toán COD | Chưa có thanh toán thật: đặt xong là "Hoàn thành", "Đã thanh toán" |
+| ✅ | VietQR | Ảnh QR thật (img.vietqr.io) có số tiền và mã đơn; chưa đối soát tiền thật nên ghi "Đã thanh toán" ngay khi đặt |
+| ✅ | Thẻ / Ví điện tử | Chưa có cổng thật: ghi "Đã thanh toán" ngay khi đặt, không hỏi thông tin thẻ |
 | ✅ | Server tính lại tổng tiền | Giá lấy từ DB, bỏ qua giá trình duyệt gửi lên |
 | ✅ | Transaction tạo đơn, trừ kho | Lỗi giữa chừng thì rollback toàn bộ |
 
@@ -101,7 +102,7 @@
 | ✅ | Mã hóa mật khẩu (bcrypt), phiên đăng nhập JWT | Cookie httpOnly; mật khẩu SHA-256 cũ tự chuyển sang bcrypt |
 | ✅ | Trang tài khoản: thông tin, hạng, điểm | Dữ liệu từ DB |
 | ✅ | Lịch sử đơn hàng | Chỉ đơn của khách đang đăng nhập |
-| ✅ | Khách tự hủy đơn | Khi đơn còn "Chờ xác nhận"; hoàn kho |
+| ✅ | Khách tự hủy đơn | Khi đơn còn "Chờ xác nhận"; hoàn kho. Đơn mới hoàn thành ngay nên chỉ áp dụng cho đơn cũ |
 | ✅ | Danh sách yêu thích | Thành viên lưu DB; khách vãng lai lưu localStorage, gộp khi đăng nhập |
 | ✅ | Lưu số đo | Lưu DB (`ho_so_phong_cach`) |
 | ✅ | Tích điểm theo đơn hoàn thành | 1 điểm / 10.000đ; tự nâng hạng (Bạc 300, Vàng 1000, VIP 2000) |
@@ -126,7 +127,7 @@
 |:---:|---|---|
 | ✅ | Giao diện đăng nhập / đăng ký admin | Kiểm tra mật khẩu thật; vào bằng `/admin`, trang khách hàng không có nút liên kết |
 | ✅ | Xác thực thật, khóa sau 5 lần sai | Khóa 15 phút; tài khoản bị tắt không vào được |
-| ✅ | Phân quyền theo vai trò | Server đọc lại vai trò, trạng thái từ DB ở mỗi yêu cầu nên khóa / xóa có hiệu lực ngay; menu ẩn trang không có quyền |
+| ✅ | Phân quyền theo vai trò | Server đọc lại vai trò, trạng thái từ DB ở mỗi yêu cầu nên khóa / xóa có hiệu lực ngay; menu ẩn trang không có quyền. 3 vai trò: Super Admin, Đơn hàng & Kho (gộp từ 2 vai trò cũ), Tư vấn viên (chỉ xem sản phẩm, đơn hàng) |
 | ✅ | Ghi lại thời điểm và IP đăng nhập | Cột `lan_dang_nhap_cuoi`, `ip_dang_nhap_cuoi` |
 
 ### 10. Dashboard
@@ -143,10 +144,13 @@
 |:---:|---|---|
 | ✅ | Danh sách, tìm kiếm, lọc theo trạng thái | Dữ liệu DB |
 | ✅ | Sửa nhanh, bật/tắt hiển thị | Lưu DB |
-| ✅ | Xóa nhiều sản phẩm cùng lúc | Sản phẩm đã có trong đơn chỉ bị ẩn (xóa mềm) |
+| ✅ | Xóa nhiều sản phẩm cùng lúc | Sản phẩm đã có người mua không xóa được: tự chuyển sang Tạm ẩn và hiện thông báo cho quản trị viên |
 | ✅ | Thêm sản phẩm (form đầy đủ) | Lưu DB |
+| ✅ | Thêm nhiều sản phẩm từ file CSV | Nút "Thêm nhiều" ở trang thêm sản phẩm: chọn file CSV, xem trước và sửa dòng lỗi, tối đa 200 dòng/lần. Tồn kho ghi từng biến thể (`S/Đen:6\|M/Đen:4`), màu chỉ ghi tên. Một dòng lỗi thì không ghi dòng nào |
 | ✅ | Chọn ảnh sản phẩm | Upload lên server (`/uploads`), tối đa 5MB |
 | ✅ | Kiểm tra SKU không trùng | Kiểm tra khi rời ô SKU và khi lưu |
+| ✅ | Tự tạo SKU theo danh mục | Server tạo mã kế tiếp khi lưu (vd `AB-0001`), form không hiện ô SKU |
+| ✅ | Thêm danh mục / bộ sưu tập mới | Thêm ngay trong form thêm sản phẩm, lưu DB (`danh_muc`, `bo_suu_tap`) |
 | ✅ | Tồn kho theo từng size / màu | Bảng nhập tồn kho từng biến thể ở form thêm và sửa nhanh |
 
 ### 12. Quản lý đơn hàng
@@ -163,7 +167,8 @@
 |:---:|---|---|
 | ✅ | Sửa hồ sơ cá nhân | Lưu DB (tên, email, số điện thoại, ảnh) |
 | ✅ | Đổi mật khẩu | Phải nhập đúng mật khẩu cũ |
-| ✅ | Mời admin mới, chọn quyền | Có chi nhánh; người được mời tự đặt mật khẩu qua liên kết (email, hoặc Super Admin chuyển tay khi chưa có SMTP) |
+| ✅ | Mời admin mới, chọn quyền | Bắt buộc số điện thoại; có chi nhánh; người được mời tự đặt mật khẩu qua liên kết (email, hoặc Super Admin chuyển tay khi chưa có SMTP) |
+| ✅ | Yêu cầu cấp tài khoản quản trị | Nhân sự gửi yêu cầu ở trang đăng nhập admin (họ tên, email, số điện thoại, vai trò, mật khẩu). Super Admin duyệt / từ chối ở Cài đặt > Nhân sự; duyệt thì tạo tài khoản. Kết quả gửi email cho người yêu cầu |
 | ✅ | Khóa / mở, xóa admin | Chỉ `super_admin`; không xóa được chủ sở hữu |
 
 ## C. Kiểm thử, triển khai, báo cáo

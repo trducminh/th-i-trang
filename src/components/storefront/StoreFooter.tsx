@@ -1,24 +1,12 @@
-import React, { useState } from "react";
+import React from "react";
 import { useStore } from "../../context/StoreContext";
 
 export const StoreFooter: React.FC = () => {
   const { showToast } = useStore();
-  const [newsletterEmail, setNewsletterEmail] = useState("");
-
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newsletterEmail.trim()) return;
-    showToast(
-      `Đăng ký nhận ưu đãi 10% thành công cho ${newsletterEmail.trim()}!`,
-      "success"
-    );
-    setNewsletterEmail("");
-  };
-
   return (
     <footer className="w-full bg-surface-container-low border-t border-outline-variant/30 relative z-10">
       <div className="max-w-[1440px] mx-auto px-margin-mobile md:px-margin lg:px-margin-desktop py-space-xl">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-desktop">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-desktop">
           {/* Col 1: Brand */}
           <div className="space-y-space-md">
             <div className="flex items-center gap-space-sm">
@@ -117,40 +105,10 @@ export const StoreFooter: React.FC = () => {
             </ul>
           </div>
 
-          {/* Col 4: Newsletter */}
-          <div className="space-y-space-md">
-            <h4 className="font-title-md text-title-md text-on-surface font-semibold">
-              Đăng ký nhận tin
-            </h4>
-            <p className="font-body-sm text-body-sm text-on-surface-variant">
-              Đăng ký nhận bản tin thời trang để nhận ngay ưu đãi 10% cho đơn
-              hàng đầu tiên (mã <strong className="text-primary">MINH10</strong>
-              ).
-            </p>
-            <form
-              onSubmit={handleSubscribe}
-              className="flex items-center gap-space-xs"
-            >
-              <input
-                type="email"
-                required
-                value={newsletterEmail}
-                onChange={(e) => setNewsletterEmail(e.target.value)}
-                placeholder="Email của quý khách"
-                className="w-full px-space-md py-2 bg-surface-container-lowest border border-outline-variant rounded font-body-sm text-body-sm text-on-surface focus:border-primary outline-none"
-              />
-              <button
-                type="submit"
-                className="px-space-md py-2 bg-primary text-on-primary font-label-md text-label-md rounded hover:bg-primary-container transition-colors whitespace-nowrap"
-              >
-                Gửi
-              </button>
-            </form>
-          </div>
         </div>
 
         <div className="mt-space-xl pt-space-md border-t border-outline-variant/30 flex flex-col md:flex-row items-center justify-between gap-space-sm font-caption text-caption text-outline">
-          <p>© 2025 K&amp;M Fashion. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} K&amp;M Fashion. All rights reserved.</p>
           <p className="tracking-wider uppercase">
             Phong cách thanh lịch &amp; Thời thượng hiện đại
           </p>

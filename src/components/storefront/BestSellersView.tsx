@@ -2,8 +2,20 @@ import React, { useMemo, useState } from "react";
 import { useStore } from "../../context/StoreContext";
 import { formatVND } from "../../utils/format";
 import { SafeImage } from "../common/SafeImage";
+import type { Product } from "../../types";
 
 type BestsellerTab = "all" | "women" | "accessories";
+
+const sold30 = (p: Product) => p.soldLast30Days ?? 0;
+const soldPrev = (p: Product) => p.soldPrev30Days ?? 0;
+
+type RankMode = "recent" | "prev" | "flagged";
+
+const MODE_NOTE: Record<RankMode, string> = {
+  recent: "Sản phẩm được mua nhiều nhất trong 30 ngày qua (tính theo các đơn hoàn thành).",
+  prev: "30 ngày qua chưa có đơn hoàn thành. Đang xếp hạng theo số đã bán của 30 ngày trước đó.",
+  flagged: "60 ngày qua chưa có đơn hoàn thành. Đang hiển thị các sản phẩm được cửa hàng chọn.",
+};
 
 export const BestSellersView: React.FC = () => {
   const {
@@ -20,47 +32,33 @@ export const BestSellersView: React.FC = () => {
     "sold"
   );
 
-  const rankedProducts = useMemo(() => {
-    const base = products
-      .filter((p) => p.active && (p.isBestseller || p.soldCount >= 200))
-      .filter((p) => {
-        if (activeTab === "women") return p.bestsellerTab === "women";
-        if (activeTab === "accessories")
-          return p.bestsellerTab === "accessories";
-        return true;
-      });
+  const { rankedProducts, podium, mode } = useMemo(() => {
+    const pool = products.filter(
+      (p) =>
+        p.active &&
+        (activeTab === "all" || p.bestsellerTab === activeTab)
+    );
 
-    return [...base].sort((a, b) => {
+    const mode: RankMode = pool.some((p) => sold30(p) > 0)
+      ? "recent"
+      : pool.some((p) => soldPrev(p) > 0)
+      ? "prev"
+      : "flagged";
+    const soldOf = mode === "prev" ? soldPrev : sold30;
+    const base = pool.filter((p) => p.isBestseller || soldOf(p) > 0);
+
+    const rankedProducts = [...base].sort((a, b) => {
       if (sortBy === "rating") return b.rating - a.rating;
       if (sortBy === "price-asc") return a.price - b.price;
-      return b.soldCount - a.soldCount;
+      return soldOf(b) - soldOf(a);
     });
+    const podium = [...base].sort((a, b) => soldOf(b) - soldOf(a));
+    return { rankedProducts, podium, mode };
   }, [products, activeTab, sortBy]);
 
-  const top1 = rankedProducts[0];
-  const top2 = rankedProducts[1];
-  const top3 = rankedProducts[2];
-
-  const renderStockStatus = (stock: number, maxStock: number) => {
-    const pct = Math.min(100, Math.round((stock / Math.max(1, maxStock)) * 100));
-    const isLow = stock <= 15;
-    return (
-      <div className="space-y-1">
-        <div className="flex justify-between text-caption font-caption">
-          <span className={isLow ? "text-secondary font-semibold" : "text-primary font-semibold"}>
-            {isLow ? `Sắp hết hàng (còn ${stock})` : `Sẵn kho (${stock} chiếc)`}
-          </span>
-          <span className="text-outline">{pct}%</span>
-        </div>
-        <div className="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
-          <div
-            className={`h-full rounded-full ${isLow ? "bg-secondary" : "bg-primary"}`}
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-      </div>
-    );
-  };
+  const top1 = podium[0];
+  const top2 = podium[1];
+  const top3 = podium[2];
 
   return (
     <div className="flex flex-col w-full">
@@ -93,8 +91,11 @@ export const BestSellersView: React.FC = () => {
                 SẢN PHẨM BÁN CHẠY
               </h1>
               <p className="font-body-lg text-body-lg text-on-surface-variant">
-                Những thiết kế biểu tượng được khách hàng tin chọn nhiều nhất
-                tại K&amp;M Fashion trong mùa vừa qua.
+                Những thiết kế được khách hàng tin chọn nhiều nhất tại
+                K&amp;M Fashion.
+              </p>
+              <p className="font-caption text-caption text-outline">
+                {MODE_NOTE[mode]}
               </p>
             </div>
 
@@ -142,9 +143,6 @@ export const BestSellersView: React.FC = () => {
                   <span className="px-2.5 py-0.5 rounded bg-[#d9dde2] text-[#2d3130] font-label-sm text-caption font-bold tracking-wider uppercase">
                     TOP #2 SILVER
                   </span>
-                  <span className="font-caption text-caption font-bold text-primary">
-                    {top2.soldCount} đã bán • 80%
-                  </span>
                 </div>
                 <div className="relative aspect-[3/4] bg-surface-container-low overflow-hidden">
                   <SafeImage
@@ -184,9 +182,6 @@ export const BestSellersView: React.FC = () => {
                       crown
                     </span>
                     TOP #1 GOLD
-                  </span>
-                  <span className="font-caption text-caption font-bold text-tertiary-fixed">
-                    {top1.soldCount} đã bán • 100%
                   </span>
                 </div>
                 <div className="relative aspect-[3/4] bg-surface-container-low overflow-hidden">
@@ -234,9 +229,6 @@ export const BestSellersView: React.FC = () => {
                 <div className="p-3 bg-secondary-container/40 flex items-center justify-between">
                   <span className="px-2.5 py-0.5 rounded bg-secondary text-on-secondary font-label-sm text-caption font-bold tracking-wider uppercase">
                     TOP #3 BRONZE
-                  </span>
-                  <span className="font-caption text-caption font-bold text-secondary">
-                    {top3.soldCount} đã bán • 63%
                   </span>
                 </div>
                 <div className="relative aspect-[3/4] bg-surface-container-low overflow-hidden">
@@ -344,11 +336,8 @@ export const BestSellersView: React.FC = () => {
 
                   <div className="p-4 flex flex-col flex-1 justify-between gap-3">
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-caption font-caption text-outline">
-                        <span>{product.sku}</span>
-                        <span className="text-primary font-semibold">
-                          Đã bán {product.soldCount}
-                        </span>
+                      <div className="text-caption font-caption text-outline">
+                        {product.sku}
                       </div>
                       <h3
                         onClick={() => openQuickView(product)}
@@ -370,7 +359,6 @@ export const BestSellersView: React.FC = () => {
                           ({product.reviewCount} đánh giá)
                         </span>
                       </div>
-                      {renderStockStatus(product.stock, product.maxStock)}
                     </div>
 
                     <div className="pt-2 border-t border-surface-container flex items-center justify-between">

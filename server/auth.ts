@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import type { NextFunction, Request, Response } from "express";
 
-export type RoleKey = "super_admin" | "inventory" | "orders" | "stylist";
+export type RoleKey = "super_admin" | "orders" | "stylist";
 
 export interface AuthInfo {
   customerId?: string;
@@ -95,13 +95,6 @@ export function isResetTokenValid(token: string, storedPassword: string | null) 
   } catch {
     return false;
   }
-}
-
-/** Token thanh toán mô phỏng, chỉ người vừa đặt đơn mới có. */
-export const signPayToken = (orderId: string) => jwt.sign({ sub: orderId, kind: "pay" }, SECRET, { expiresIn: "30m" });
-export function readPayToken(token: string) {
-  const p = verify<{ sub: string; kind: string }>(token);
-  return p?.kind === "pay" ? p.sub : null;
 }
 
 export const clearAuthCookie = (res: Response, name: string) => res.clearCookie(name, { path: "/" });

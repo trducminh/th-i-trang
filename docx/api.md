@@ -10,7 +10,7 @@
 | API | Quyền | Mô tả |
 |---|---|---|
 | `GET /health` | Công khai | Kiểm tra server |
-| `GET /bootstrap` | Công khai | Dữ liệu khởi động. Admin, doanh thu chỉ trả cho quản trị; đơn hàng chỉ trả cho `orders`, `super_admin` |
+| `GET /bootstrap` | Công khai | Dữ liệu khởi động. Admin, doanh thu chỉ trả cho quản trị; đơn hàng trả cho mọi admin (`stylist` chỉ xem) |
 | `GET /auth/me` | Công khai | `{ customer, admin }` của phiên hiện tại, hoặc `null` |
 
 ## Sản phẩm
@@ -20,10 +20,13 @@
 | `GET /products` | Công khai | Lọc và phân trang, xem tham số bên dưới |
 | `GET /products/:id/reviews` | Công khai | 50 đánh giá mới nhất |
 | `POST /products/:id/reviews` | Thành viên đã mua | `{ rating: 1-5, content }` |
-| `GET /products/check-sku?sku=&exclude=` | `inventory` | `{ available }` |
-| `POST /products` | `inventory` | Thêm sản phẩm. `variants: [{ size, color, stock }]` là tồn kho từng biến thể |
-| `PATCH /products/:id` | `inventory` | Sửa các trường được gửi lên |
-| `POST /products/delete` | `inventory` | `{ ids }`. Sản phẩm đã có trong đơn chỉ bị ẩn |
+| `GET /products/check-sku?sku=&exclude=` | `orders` | `{ available }` |
+| `POST /products/bulk` | `orders` | Thêm nhiều sản phẩm: `{ items: [...] }`, mỗi phần tử giống body của `POST /products`, tối đa 200. Ghi trong một transaction. Lỗi trả `400` kèm `errors: [{ row, message }]` (row đếm từ 1) và không ghi dòng nào. Thành công trả `201 { created, items }` |
+| `POST /products` | `orders` | Thêm sản phẩm. `variants: [{ size, color, stock }]` là tồn kho từng biến thể. Bỏ trống `sku` thì server tự tạo theo danh mục, vd `AB-0001` |
+| `POST /categories` | `orders` | `{ name, group: "thoi-trang" \| "phu-kien" }` -> `{ key, label, group }`. Trùng tên trả `409` |
+| `POST /collections` | `orders` | `{ title, season }` -> thẻ bộ sưu tập, `category` dạng `bst-<mã>`. Trùng tên trả `409` |
+| `PATCH /products/:id` | `orders` | Sửa các trường được gửi lên |
+| `POST /products/delete` | `orders` | `{ ids }`. Sản phẩm đã có trong đơn không bị xóa, chỉ chuyển sang tạm ẩn; trả `hiddenIds` để báo cho quản trị viên |
 | `POST /uploads` | Mọi admin | `{ dataUrl }` ảnh PNG, JPG, WEBP, GIF tối đa 5MB. Trả `{ url }` |
 
 Tham số của `GET /products` (cũng là tham số trên URL trang `/san-pham`):
@@ -33,6 +36,7 @@ Tham số của `GET /products` (cũng là tham số trên URL trang `/san-pham`
 | `q` | Từ khóa: tên, SKU, chất liệu, danh mục, mô tả |
 | `category` | `ao-blazer`, `quan-tay`, `vay-dam`, `trang-suc`, `kinh-mat`, `tui-xach`, `phu-kien` |
 | `group` | `ao-dam`, `quan-tay`, `phu-kien` |
+| `collection` | Mã bộ sưu tập: `ss25`, `fw24`, `capsule`, `evening`, `bst-<mã>` |
 | `min`, `max` | Khoảng giá (đ) |
 | `size` | Một hoặc nhiều size, cách nhau dấu phẩy: `S,M` |
 | `color` | Một phần tên màu: `xanh` |
@@ -45,11 +49,10 @@ Trả về `{ items, total, page, pageSize, totalPages }`.
 
 | API | Quyền | Mô tả |
 |---|---|---|
-| `POST /orders` | Thành viên | Đặt hàng. Trả `{ order, products, payToken? }` |
-| `POST /payments/simulate` | Người có `payToken` | `{ token, success }`. Cổng mô phỏng cho thẻ / ví, tắt bằng `PAYMENT_SIMULATION=off` |
-| `GET /orders?status=&payment=&from=&to=` | `orders` | Lọc đơn |
+| `POST /orders` | Thành viên | Đặt hàng. Trả `{ order, products }`. Đơn tạo ra ở trạng thái "Hoàn thành", mọi phương thức ghi "Đã thanh toán" và cộng điểm ngay (chưa có thanh toán thật) |
+| `GET /orders?status=&payment=&from=&to=` | `orders`, `stylist` (chỉ xem) | Lọc đơn |
 | `PATCH /orders/:id/status` | `orders` | `{ status }`, phải đúng luồng trạng thái |
-| `PATCH /orders/:id/payment` | `orders` | Xác nhận đã nhận tiền |
+| `PATCH /orders/:id/payment` | `orders` | Xác nhận đã nhận tiền (đơn COD) |
 
 Ví dụ `POST /orders`:
 
@@ -103,10 +106,14 @@ Ví dụ `POST /orders`:
 | `POST /admins/login` | Công khai | Sai 5 lần thì khóa 15 phút |
 | `POST /admins/logout` | Công khai | Xóa cookie |
 | `POST /admins/me/password` | Mọi admin | `{ oldPassword, newPassword }` |
-| `GET /admins` | Mọi admin | Danh sách quản trị viên |
-| `POST /admins` | `super_admin` | Mời admin `{ name, email, roleKey, branch }`. Trả `{ admin, emailSent, inviteUrl? }` |
+| `GET /admins` | Mọi admin | `super_admin` thấy toàn bộ; vai trò khác chỉ thấy tài khoản của mình |
+| `POST /admins` | `super_admin` | Mời admin `{ name, email, phone, roleKey, branch }`, `phone` bắt buộc. Trả `{ admin, emailSent, inviteUrl? }` |
 | `PATCH /admins/:id` | Chính mình hoặc `super_admin` | Sửa hồ sơ. Khóa / mở (`active`) chỉ `super_admin` |
 | `DELETE /admins/:id` | `super_admin` | Không xóa được chủ sở hữu |
+| `POST /admin-requests` | Công khai | Gửi yêu cầu cấp tài khoản `{ name, email, phone, roleKey, password }`, `phone` bắt buộc. `roleKey`: `orders` (đơn hàng & kho), `stylist`. Tối đa 5 lần/giờ mỗi IP |
+| `GET /admin-requests` | `super_admin` | Danh sách yêu cầu đang chờ duyệt |
+| `POST /admin-requests/:id/approve` | `super_admin` | Tạo tài khoản, gửi email. Trả `{ admin, emailSent }` |
+| `POST /admin-requests/:id/reject` | `super_admin` | `{ reason? }`. Gửi email. Trả `{ ok, emailSent }` |
 | `GET /admin/stats?period=day\|week\|month` | Mọi admin | Số liệu Dashboard |
 
 ## Stylist AI

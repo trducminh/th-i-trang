@@ -5,7 +5,8 @@ import { SafeImage } from "../common/SafeImage";
 import { VariantStockTable, variantKey } from "./VariantStockTable";
 
 export const AdminProductsView: React.FC = () => {
-  const { products, updateProduct, deleteProducts, navigate, showToast, searchQuery } = useStore();
+  const { products, updateProduct, deleteProducts, navigate, showToast, searchQuery, categories, currentAdmin } = useStore();
+  const readOnly = currentAdmin?.roleKey === "stylist";
 
   const [localSearch, setLocalSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("");
@@ -32,13 +33,7 @@ export const AdminProductsView: React.FC = () => {
           p.material.toLowerCase().includes(combinedQuery);
         if (!match) return false;
       }
-      if (categoryFilter && p.category !== categoryFilter) {
-        if (categoryFilter === "phu-kien" && !["phu-kien", "kinh-mat", "tui-xach"].includes(p.category)) {
-          return false;
-        } else if (categoryFilter !== "phu-kien") {
-          return false;
-        }
-      }
+      if (categoryFilter && p.category !== categoryFilter) return false;
       if (statusFilter === "active" && (!p.active || p.stock === 0)) return false;
       if (statusFilter === "out_of_stock" && p.stock > 0) return false;
       if (statusFilter === "draft" && p.active) return false;
@@ -115,11 +110,7 @@ export const AdminProductsView: React.FC = () => {
 
   const categoryOptions: Array<{ value: ProductCategoryKey | ""; label: string }> = [
     { value: "", label: "Tất cả danh mục" },
-    { value: "ao-blazer", label: "Áo sơ mi & Blazer" },
-    { value: "quan-tay", label: "Quần tây may đo" },
-    { value: "vay-dam", label: "Váy & Đầm lụa" },
-    { value: "trang-suc", label: "Trang sức thủ công" },
-    { value: "phu-kien", label: "Kính mắt & Túi xách" },
+    ...categories.map((c) => ({ value: c.key, label: c.label })),
   ];
 
   return (
@@ -128,16 +119,11 @@ export const AdminProductsView: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-space-sm mb-space-lg">
         <div className="flex flex-col">
           <div className="flex items-center gap-space-xs font-caption text-caption text-on-surface-variant uppercase tracking-widest">
-            <span>Kho Atelier</span>
-            <span>•</span>
-            <span className="text-primary font-semibold">Bộ sưu tập 2025</span>
+            <span>Kho hàng</span>
           </div>
           <h1 className="font-headline-md text-headline-md text-on-surface font-semibold tracking-tight mt-0.5">
             Quản lý sản phẩm thời trang
           </h1>
-          <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-            Quản trị danh mục trang phục Haute Couture &amp; Ready-to-wear, điều phối tồn kho và kiểm soát giá niêm yết.
-          </p>
         </div>
 
         <div className="flex items-center gap-space-sm bg-surface-container-low p-space-xs rounded-xl self-start md:self-auto">
@@ -216,6 +202,7 @@ export const AdminProductsView: React.FC = () => {
             </div>
           </div>
 
+          {!readOnly && (
           <div className="flex items-center gap-space-xs sm:gap-space-sm flex-wrap self-end lg:self-center">
             <button
               type="button"
@@ -226,6 +213,7 @@ export const AdminProductsView: React.FC = () => {
               <span>Thêm sản phẩm mới</span>
             </button>
           </div>
+          )}
         </div>
       </div>
 
@@ -277,6 +265,7 @@ export const AdminProductsView: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-surface-container-low text-on-surface font-label-sm text-label-sm uppercase tracking-wider select-none">
+                {!readOnly && (
                 <th className="py-3 px-4 w-12 text-center">
                   <input
                     type="checkbox"
@@ -285,6 +274,7 @@ export const AdminProductsView: React.FC = () => {
                     className="w-4 h-4 rounded text-primary focus:ring-0 accent-primary cursor-pointer"
                   />
                 </th>
+                )}
                 <th className="py-3 px-4 font-semibold min-w-[260px]">Sản phẩm &amp; Mã SKU</th>
                 <th className="py-3 px-4 font-semibold min-w-[140px]">Danh mục</th>
                 <th
@@ -309,9 +299,9 @@ export const AdminProductsView: React.FC = () => {
                     </span>
                   </div>
                 </th>
-                <th className="py-3 px-4 font-semibold text-center min-w-[110px]">Nhãn Atelier</th>
+                <th className="py-3 px-4 font-semibold text-center min-w-[110px]">Nhãn</th>
                 <th className="py-3 px-4 font-semibold text-center min-w-[130px]">Trạng thái</th>
-                <th className="py-3 px-4 font-semibold text-right min-w-[110px]">Thao tác</th>
+                {!readOnly && <th className="py-3 px-4 font-semibold text-right min-w-[110px]">Thao tác</th>}
               </tr>
             </thead>
 
@@ -329,6 +319,7 @@ export const AdminProductsView: React.FC = () => {
                       isSelected ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-surface-container-low"
                     }`}
                   >
+                    {!readOnly && (
                     <td className="py-3 px-4 text-center">
                       <input
                         type="checkbox"
@@ -337,6 +328,7 @@ export const AdminProductsView: React.FC = () => {
                         className="w-4 h-4 rounded text-primary accent-primary cursor-pointer"
                       />
                     </td>
+                    )}
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-space-sm">
                         <SafeImage
@@ -431,9 +423,10 @@ export const AdminProductsView: React.FC = () => {
                           Hết hàng
                         </span>
                       ) : (
-                        <label className="relative inline-flex items-center cursor-pointer">
+                        <label className={`relative inline-flex items-center ${readOnly ? "cursor-default" : "cursor-pointer"}`}>
                           <input
                             type="checkbox"
+                            disabled={readOnly}
                             checked={p.active}
                             onChange={() => updateProduct(p.id, { active: !p.active })}
                             className="sr-only peer"
@@ -449,6 +442,7 @@ export const AdminProductsView: React.FC = () => {
                         </label>
                       )}
                     </td>
+                    {!readOnly && (
                     <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-1">
                         <button
@@ -469,6 +463,7 @@ export const AdminProductsView: React.FC = () => {
                         </button>
                       </div>
                     </td>
+                    )}
                   </tr>
                 );
               })}

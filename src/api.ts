@@ -1,8 +1,10 @@
 import type {
   AdminCoupon,
+  AdminRequest,
   AdminStats,
   AdminUser,
   CartItem,
+  CategoryOption,
   CollectionCard,
   Coupon,
   CustomerProfile,
@@ -16,6 +18,9 @@ import type {
   RevenueMonth,
 } from "./types";
 
+export type RowError = { row: number; message: string };
+export type ApiError = Error & { errors?: RowError[] };
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${url}`, {
     ...init,
@@ -23,7 +28,9 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error((data as { error?: string }).error || `Lỗi máy chủ (${res.status})`);
+    const err = new Error((data as { error?: string }).error || `Lỗi máy chủ (${res.status})`) as ApiError;
+    err.errors = (data as { errors?: RowError[] }).errors;
+    throw err;
   }
   return data as T;
 }
@@ -40,11 +47,13 @@ export interface BootstrapData {
   heroSlides: HeroSlide[];
   collections: CollectionCard[];
   lookSets: LookSet[];
+  categories: CategoryOption[];
   revenueMonths: RevenueMonth[];
   coupons: Coupon[];
 }
 
-export type NewProductInput = Omit<Product, "id" | "soldCount" | "rating" | "reviewCount" | "createdAt" | "variants"> & {
+export type NewProductInput = Omit<Product, "id" | "sku" | "soldCount" | "rating" | "reviewCount" | "createdAt" | "variants"> & {
+  sku?: string;
   variants?: Product["variants"];
 };
 
@@ -92,19 +101,21 @@ export const api = {
 
   listProducts: (query: string, signal?: AbortSignal) => request<ProductPage>(`/products?${query}`, { signal }),
   createProduct: (p: NewProductInput) => post<Product>("/products", p),
+  createProductsBulk: (items: NewProductInput[]) =>
+    post<{ created: number; items: Product[] }>("/products/bulk", { items }),
   updateProduct: (id: string, p: Partial<Product>) => patch<Product>(`/products/${enc(id)}`, p),
   deleteProducts: (ids: string[]) =>
     post<{ deleted: number; hidden: number; hiddenIds: string[]; deletedIds: string[] }>("/products/delete", { ids }),
   checkSku: (sku: string, exclude?: string) =>
     request<{ available: boolean }>(`/products/check-sku?sku=${enc(sku)}${exclude ? `&exclude=${enc(exclude)}` : ""}`),
+  addCategory: (name: string, group: "thoi-trang" | "phu-kien") => post<CategoryOption>("/categories", { name, group }),
+  addCollection: (title: string, season: string) => post<CollectionCard>("/collections", { title, season }),
   uploadImage: (dataUrl: string) => post<{ url: string }>("/uploads", { dataUrl }),
   getReviews: (productId: string) => request<ProductReview[]>(`/products/${enc(productId)}/reviews`),
   addReview: (productId: string, rating: number, content: string) =>
     post<{ ok: true; product: Product }>(`/products/${enc(productId)}/reviews`, { rating, content }),
 
-  createOrder: (o: NewOrderInput) => post<{ order: Order; products: Product[]; payToken?: string }>("/orders", o),
-  simulatePayment: (token: string, success: boolean) =>
-    post<{ paid: boolean; order: Order }>("/payments/simulate", { token, success }),
+  createOrder: (o: NewOrderInput) => post<{ order: Order; products: Product[] }>("/orders", o),
   getOrders: (filter: { status?: string; payment?: string; from?: string; to?: string } = {}) => {
     const qs = new URLSearchParams(Object.entries(filter).filter(([, v]) => v) as [string, string][]).toString();
     return request<Order[]>(`/orders${qs ? `?${qs}` : ""}`);
@@ -141,4 +152,12 @@ export const api = {
   createAdmin: (a: Partial<AdminUser>) => post<{ admin: AdminUser; emailSent: boolean; inviteUrl?: string }>("/admins", a),
   updateAdmin: (id: string, a: Partial<AdminUser>) => patch<AdminUser>(`/admins/${enc(id)}`, a),
   deleteAdmin: (id: string) => del<{ ok: true }>(`/admins/${enc(id)}`),
+
+  requestAdminAccount: (input: { name: string; email: string; phone: string; roleKey: AdminRequest["roleKey"]; password: string }) =>
+    post<{ ok: true }>("/admin-requests", input),
+  getAdminRequests: () => request<AdminRequest[]>("/admin-requests"),
+  approveAdminRequest: (id: number) =>
+    post<{ admin: AdminUser; emailSent: boolean }>(`/admin-requests/${id}/approve`, {}),
+  rejectAdminRequest: (id: number, reason?: string) =>
+    post<{ ok: true; emailSent: boolean }>(`/admin-requests/${id}/reject`, { reason }),
 };

@@ -4,7 +4,42 @@ import { HttpError, rateLimit, readAuth } from "./auth";
 import { getCustomerMeasurementsText, getStylistCatalog } from "./api";
 
 export const STYLIST_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+export const STYLIST_FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || "";
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const RETRY_STATUSES = new Set([429, 500, 503, 504]);
+const RETRY_DELAYS_MS = [1000, 2500];
+
+const errorStatus = (err: unknown): number | undefined => {
+  const s = (err as { status?: unknown })?.status;
+  if (typeof s === "number") return s;
+  const m = err instanceof Error ? err.message : "";
+  const code = m.match(/"code"\s*:\s*(\d{3})/);
+  if (code) return Number(code[1]);
+  if (/UNAVAILABLE|overloaded|high demand/i.test(m)) return 503;
+  if (/RESOURCE_EXHAUSTED/i.test(m)) return 429;
+  return undefined;
+};
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Gọi Gemini, thử lại khi quá tải rồi chuyển sang model dự phòng (nếu có). */
+async function generateWithRetry<T>(call: (model: string) => Promise<T>): Promise<T> {
+  const models = [STYLIST_MODEL, STYLIST_FALLBACK_MODEL].filter((m, i, a) => m && a.indexOf(m) === i);
+  let lastErr: unknown;
+  for (const model of models) {
+    for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+      try {
+        return await call(model);
+      } catch (err) {
+        lastErr = err;
+        const status = errorStatus(err);
+        if (!status || !RETRY_STATUSES.has(status)) throw err;
+        if (attempt < RETRY_DELAYS_MS.length) await sleep(RETRY_DELAYS_MS[attempt]);
+      }
+    }
+  }
+  throw lastErr;
+}
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/heic", "image/heif"];
 
 interface StylistMessage {
@@ -79,8 +114,8 @@ ${catalogText}`;
       currentParts.push({ text: userMessage || "Hãy phân tích hình ảnh này và tư vấn phối đồ theo phong cách K&M Fashion." });
 
       const ai = new GoogleGenAI({ apiKey });
-      const response = await ai.models.generateContent({
-        model: STYLIST_MODEL,
+      const response = await generateWithRetry((model) => ai.models.generateContent({
+        model,
         contents: [...historyParts, { role: "user", parts: currentParts }],
         config: {
           systemInstruction,
@@ -99,7 +134,7 @@ ${catalogText}`;
             required: ["reply", "recommendedIds"],
           },
         },
-      });
+      }));
 
       const rawText = response.text;
       if (!rawText) throw new HttpError(502, "Stylist AI không nhận được phản hồi hợp lệ. Vui lòng thử lại.");
@@ -118,6 +153,13 @@ ${catalogText}`;
     } catch (err) {
       if (err instanceof HttpError) return next(err);
       console.error("[Stylist AI Error]", err);
+      const status = errorStatus(err);
+      if (status === 503 || status === 504) {
+        return next(new HttpError(503, "Stylist AI đang quá tải, quý khách vui lòng thử lại sau ít phút."));
+      }
+      if (status === 429) {
+        return next(new HttpError(503, "Stylist AI tạm hết lượt xử lý, quý khách vui lòng thử lại sau."));
+      }
       next(new HttpError(500, `Không thể xử lý yêu cầu tư vấn: ${err instanceof Error ? err.message : "lỗi không xác định"}`));
     }
   });

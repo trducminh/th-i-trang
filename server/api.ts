@@ -20,8 +20,6 @@ import {
   clearLoginFailures,
   isResetTokenValid,
   peekResetToken,
-  readPayToken,
-  signPayToken,
   signResetToken,
   hashPassword,
   rateLimit,
@@ -42,6 +40,15 @@ export const UPLOAD_DIR = path.resolve(process.cwd(), "uploads");
 /* ======================= Helpers ======================= */
 
 const bool = (v: unknown) => v === 1 || v === true || v === "1";
+const SKU_PREFIX: Record<string, string> = {
+  "ao-blazer": "AB",
+  "quan-tay": "QT",
+  "vay-dam": "VD",
+  "trang-suc": "TS",
+  "kinh-mat": "KM",
+  "tui-xach": "TX",
+  "phu-kien": "PK",
+};
 const opt = <T>(v: T | null | undefined) => (v === null || v === undefined ? undefined : v);
 const parseJson = <T>(v: unknown, fallback: T): T => {
   if (v === null || v === undefined) return fallback;
@@ -64,28 +71,82 @@ export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 type CategoryKey = "ao-blazer" | "quan-tay" | "vay-dam" | "trang-suc" | "kinh-mat" | "tui-xach" | "phu-kien";
 
-function categoryKeyOf(name: string): CategoryKey {
-  const n = name.toLowerCase();
-  if (/quần|trouser/.test(n)) return "quan-tay";
-  if (/váy|đầm|dress/.test(n)) return "vay-dam";
-  if (/trang sức|jewel/.test(n)) return "trang-suc";
-  if (/kính/.test(n)) return "kinh-mat";
-  if (/túi/.test(n)) return "tui-xach";
-  if (/áo|blazer|sơ mi/.test(n)) return "ao-blazer";
-  return "phu-kien";
-}
-const filterGroupOf = (k: CategoryKey) =>
-  k === "ao-blazer" || k === "vay-dam" ? "ao-dam" : k === "quan-tay" ? "quan-tay" : "phu-kien";
-
-type CollectionTag = "ss25" | "fw24" | "capsule" | "evening";
-const collectionText = (tag: string) => {
-  const c = COLLECTIONS.find((x) => x.category === tag);
-  return c ? `${c.title} (${c.seasonBadge})` : null;
+/** Danh mục gốc có khóa cố định; danh mục admin thêm sau có khóa "dm-<mã>". */
+const SEED_CATEGORY: Record<string, CategoryKey> = {
+  "Áo Sơ Mi & Blazer": "ao-blazer",
+  "Quần Âu & Trousers": "quan-tay",
+  "Váy & Đầm Lụa": "vay-dam",
+  "Trang Sức Thủ Công": "trang-suc",
+  "Kính Mắt Gọng Gỗ": "kinh-mat",
+  "Túi Xách Da Mộc": "tui-xach",
+  "Phụ Kiện Khác": "phu-kien",
 };
-function collectionTagOf(text: string | null): CollectionTag {
+type CategoryInfo = { id: number; key: string; label: string; group: "ao-dam" | "quan-tay" | "phu-kien" };
+
+async function getCategories(conn: Conn = pool): Promise<CategoryInfo[]> {
+  const [rows] = await conn.query<Row[]>(
+    `SELECT c.ma_danh_muc, c.ten_danh_muc, p.ten_danh_muc AS ten_cha
+       FROM danh_muc c LEFT JOIN danh_muc p ON p.ma_danh_muc = c.ma_danh_muc_cha
+      WHERE c.ma_danh_muc_cha IS NOT NULL
+      ORDER BY c.ma_danh_muc_cha, c.thu_tu_hien_thi, c.ma_danh_muc`
+  );
+  return rows.map((r) => {
+    const key = SEED_CATEGORY[r.ten_danh_muc] || `dm-${r.ma_danh_muc}`;
+    const group =
+      key === "quan-tay" ? "quan-tay" : /phụ kiện/i.test(r.ten_cha || "") ? "phu-kien" : "ao-dam";
+    return { id: Number(r.ma_danh_muc), key, label: r.ten_danh_muc, group };
+  });
+}
+
+/** Tiền tố SKU: danh mục gốc dùng mã cố định, danh mục mới lấy chữ cái đầu của tên. */
+function skuPrefixOf(c: CategoryInfo) {
+  if (SKU_PREFIX[c.key]) return SKU_PREFIX[c.key];
+  const letters = c.label
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[đĐ]/g, "D")
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+  return letters.slice(0, 3) || "SP";
+}
+
+async function nextSku(conn: Conn, prefix: string) {
+  const [rows] = await conn.query<Row[]>("SELECT ma_sku FROM san_pham WHERE ma_sku LIKE ?", [`${prefix}-%`]);
+  const max = rows.reduce((m, r) => {
+    const n = Number(String(r.ma_sku).slice(prefix.length + 1));
+    return Number.isInteger(n) && n > m ? n : m;
+  }, 0);
+  return `${prefix}-${String(max + 1).padStart(4, "0")}`;
+}
+
+type CollectionTag = string;
+type CustomCollection = { tag: string; title: string; season: string; createdAt: string };
+
+async function getCustomCollections(conn: Conn = pool): Promise<CustomCollection[]> {
+  const [rows] = await conn.query<Row[]>("SELECT * FROM bo_suu_tap ORDER BY ma_bo_suu_tap");
+  return rows.map((r) => ({
+    tag: `bst-${r.ma_bo_suu_tap}`,
+    title: r.ten_bo_suu_tap,
+    season: r.nhan_mua || "",
+    createdAt: new Date(r.ngay_tao).toISOString(),
+  }));
+}
+const customText = (c: CustomCollection) => (c.season ? `${c.title} (${c.season})` : c.title);
+
+async function collectionText(conn: Conn, tag: string) {
+  const c = COLLECTIONS.find((x) => x.category === tag);
+  if (c) return `${c.title} (${c.seasonBadge})`;
+  const custom = (await getCustomCollections(conn)).find((x) => x.tag === tag);
+  return custom ? customText(custom) : null;
+}
+function collectionTagOf(text: string | null, customs: CustomCollection[]): CollectionTag {
   if (!text) return "capsule";
   const found = COLLECTIONS.find((c) => text.toLowerCase().includes(c.title.toLowerCase()));
-  if (found) return found.category as CollectionTag;
+  if (found) return found.category;
+  const custom = customs.find((c) => text === customText(c));
+  if (custom) return custom.tag;
   const t = text.toLowerCase();
   if (/xuân|hè|ss25/.test(t)) return "ss25";
   if (/thu|đông|fw24/.test(t)) return "fw24";
@@ -168,15 +229,13 @@ export const pointsOf = (total: number) => Math.floor(total / 10_000);
 
 const ROLE_INFO: Record<RoleKey, { db: string; badge: string; title: string }> = {
   super_admin: { db: "Super Admin", badge: "Super Admin", title: "Chủ sở hữu hệ thống (Owner & Founder)" },
-  inventory: { db: "Quan ly kho", badge: "Quản lý kho & Vải", title: "Quản lý kho & Vải may đo (Inventory Lead)" },
-  orders: { db: "Nhan vien don hang", badge: "Nhân viên đơn hàng", title: "Nhân viên xử lý đơn hàng & Giao nhận" },
+  orders: { db: "Nhan vien don hang", badge: "Đơn hàng & Kho", title: "Nhân viên quản lý đơn hàng & Kho" },
   stylist: { db: "Tu van vien", badge: "Tư vấn viên", title: "Tư vấn viên phong cách (Stylist)" },
 };
 export function roleKeyOf(text: string): RoleKey {
   const t = (text || "").toLowerCase();
   if (/super|owner|chủ sở hữu|quản trị cấp cao/.test(t)) return "super_admin";
-  if (/kho|inventory/.test(t)) return "inventory";
-  if (/đơn|don hang|order/.test(t)) return "orders";
+  if (/kho|inventory|đơn|don hang|order/.test(t)) return "orders";
   return "stylist";
 }
 
@@ -206,17 +265,27 @@ async function nextNumber(conn: Conn, table: string, col: string, prefix: string
 
 /* ======================= Sản phẩm ======================= */
 
-/** Số lượng đã bán của từng sản phẩm, tính từ các đơn đã hoàn thành. */
+const BESTSELLER_DAYS = 30;
+
+/** Số lượng đã bán của từng sản phẩm (tổng và trong BESTSELLER_DAYS ngày), tính từ các đơn đã hoàn thành. */
 async function getSoldCounts(conn: Conn) {
   const [rows] = await conn.query<Row[]>(
-    `SELECT COALESCE(bt.ma_san_pham, sp.ma_san_pham) AS pid, SUM(ct.so_luong) AS sold
+    `SELECT COALESCE(bt.ma_san_pham, sp.ma_san_pham) AS pid, SUM(ct.so_luong) AS sold,
+            SUM(CASE WHEN dh.ngay_dat >= NOW() - INTERVAL ${BESTSELLER_DAYS} DAY THEN ct.so_luong ELSE 0 END) AS recent,
+            SUM(CASE WHEN dh.ngay_dat >= NOW() - INTERVAL ${BESTSELLER_DAYS * 2} DAY
+                      AND dh.ngay_dat < NOW() - INTERVAL ${BESTSELLER_DAYS} DAY THEN ct.so_luong ELSE 0 END) AS prev
        FROM chi_tiet_don_hang ct
        JOIN don_hang dh ON dh.ma_don_hang = ct.ma_don_hang AND dh.trang_thai_don_hang = 'Hoan thanh'
        LEFT JOIN bien_the_san_pham bt ON bt.ma_bien_the = ct.ma_bien_the
        LEFT JOIN san_pham sp ON sp.ma_sku = ct.ma_sku
       GROUP BY pid`
   );
-  return new Map(rows.filter((r) => r.pid !== null).map((r) => [Number(r.pid), Number(r.sold)]));
+  const valid = rows.filter((r) => r.pid !== null);
+  return {
+    all: new Map(valid.map((r) => [Number(r.pid), Number(r.sold)])),
+    recent: new Map(valid.map((r) => [Number(r.pid), Number(r.recent)])),
+    prev: new Map(valid.map((r) => [Number(r.pid), Number(r.prev)])),
+  };
 }
 
 async function getProducts(conn: Conn = pool) {
@@ -234,6 +303,8 @@ async function getProducts(conn: Conn = pool) {
     "SELECT ma_san_pham, AVG(so_sao) AS diem, COUNT(*) AS so_luong FROM danh_gia_san_pham GROUP BY ma_san_pham"
   );
   const sold = await getSoldCounts(conn);
+  const categoryBy = new Map((await getCategories(conn)).map((c) => [c.id, c]));
+  const customs = await getCustomCollections(conn);
   const reviewBy = new Map(reviews.map((r) => [Number(r.ma_san_pham), r]));
   const variantsBy = new Map<number, Row[]>();
   for (const v of variants) {
@@ -244,7 +315,7 @@ async function getProducts(conn: Conn = pool) {
   const bestsellerRank = new Map(
     rows
       .filter((r) => bool(r.ban_chay))
-      .sort((a, b) => (sold.get(Number(b.ma_san_pham)) || 0) - (sold.get(Number(a.ma_san_pham)) || 0))
+      .sort((a, b) => (sold.recent.get(Number(b.ma_san_pham)) || 0) - (sold.recent.get(Number(a.ma_san_pham)) || 0))
       .map((r, i) => [Number(r.ma_san_pham), i + 1])
   );
 
@@ -254,8 +325,9 @@ async function getProducts(conn: Conn = pool) {
     const sizes = [...new Set(vs.map((v) => String(v.kich_co)))];
     const colorNames = [...new Set(vs.map((v) => String(v.mau_sac)))];
     const stock = vs.reduce((s, v) => s + Number(v.so_luong_ton), 0);
-    const key = categoryKeyOf(r.ten_danh_muc);
-    const group = filterGroupOf(key);
+    const cat = categoryBy.get(Number(r.ma_danh_muc));
+    const key = cat?.key || `dm-${r.ma_danh_muc}`;
+    const group = cat?.group || "phu-kien";
     const price = Number(r.gia_ban);
     const original = r.gia_goc === null ? undefined : Number(r.gia_goc);
     const rv = reviewBy.get(id);
@@ -268,7 +340,7 @@ async function getProducts(conn: Conn = pool) {
       category: key,
       categoryLabel: r.ten_danh_muc,
       filterGroup: group,
-      collectionTag: collectionTagOf(r.bo_suu_tap),
+      collectionTag: collectionTagOf(r.bo_suu_tap, customs),
       price,
       originalPrice: original && original > price ? original : undefined,
       discountBadge:
@@ -278,7 +350,9 @@ async function getProducts(conn: Conn = pool) {
       isBestseller: bool(r.ban_chay),
       bestsellerRank: bestsellerRank.get(id),
       bestsellerTab: group === "phu-kien" ? "accessories" : "women",
-      soldCount: sold.get(id) || 0,
+      soldCount: sold.all.get(id) || 0,
+      soldLast30Days: sold.recent.get(id) || 0,
+      soldPrev30Days: sold.prev.get(id) || 0,
       stock,
       maxStock: Math.max(stock, 50),
       rating: rv ? Math.round(Number(rv.diem) * 10) / 10 : 5,
@@ -308,6 +382,7 @@ export function queryProducts(all: ApiProduct[], q: Record<string, unknown>) {
   const keyword = str("q").toLowerCase();
   const group = str("group");
   const category = str("category");
+  const collection = str("collection");
   const sizes = str("size").split(",").filter(Boolean);
   const color = str("color").toLowerCase();
   const min = Number(str("min")) || 0;
@@ -319,6 +394,7 @@ export function queryProducts(all: ApiProduct[], q: Record<string, unknown>) {
       (!keyword || [p.name, p.sku, p.material, p.categoryLabel, p.description].some((s) => (s || "").toLowerCase().includes(keyword))) &&
       (!group || p.filterGroup === group) &&
       (!category || p.category === category) &&
+      (!collection || p.collectionTag === collection) &&
       (!sizes.length || sizes.some((s) => p.sizes.includes(s))) &&
       (!color || p.colors.some((c) => c.name.toLowerCase().includes(color))) &&
       p.price >= min &&
@@ -335,12 +411,10 @@ export function queryProducts(all: ApiProduct[], q: Record<string, unknown>) {
   return { items: list.slice((page - 1) * pageSize, page * pageSize), total: list.length, page, pageSize, totalPages };
 }
 
-async function resolveCategoryId(conn: Conn, key: string, label?: string) {
-  const [rows] = await conn.query<Row[]>("SELECT * FROM danh_muc ORDER BY ma_danh_muc_cha IS NULL, ma_danh_muc");
-  const byLabel = label && rows.find((r) => r.ten_danh_muc === label);
-  if (byLabel) return Number(byLabel.ma_danh_muc);
-  const byKey = rows.find((r) => r.ma_danh_muc_cha !== null && categoryKeyOf(r.ten_danh_muc) === key);
-  if (byKey) return Number(byKey.ma_danh_muc);
+async function resolveCategory(conn: Conn, key: string, label?: string) {
+  const list = await getCategories(conn);
+  const found = list.find((c) => c.key === key) || (label && list.find((c) => c.label === label));
+  if (found) return found;
   throw new HttpError(400, `Không tìm thấy danh mục phù hợp cho "${label || key}".`);
 }
 
@@ -405,6 +479,62 @@ async function syncVariants(
     let rem = total - base * combos.length;
     for (const [s, c] of combos) await setQty(s, c, base + (rem-- > 0 ? 1 : 0));
   }
+}
+
+const BULK_LIMIT = 200;
+
+function productInputError(b: any): string | null {
+  if (!b || typeof b !== "object") return "Dữ liệu sản phẩm không hợp lệ.";
+  if (!String(b.name || "").trim() || !(Number(b.price) > 0)) return "Thiếu tên hoặc giá sản phẩm.";
+  if (b.originalPrice != null && b.originalPrice !== "" && !(Number(b.originalPrice) > 0)) return "Giá gốc không hợp lệ.";
+  if (!b.image) return "Vui lòng chọn ảnh chính cho sản phẩm.";
+  if (!b.category && !b.categoryLabel) return "Thiếu danh mục.";
+  return null;
+}
+
+async function insertProduct(conn: Conn, b: any) {
+  const sizes: string[] = Array.isArray(b.sizes) && b.sizes.length ? b.sizes : ["Standard"];
+  const colors: string[] = (Array.isArray(b.colors) ? b.colors : []).map((c: { name: string }) => c.name);
+  if (colors.length === 0) colors.push("Mặc định");
+  const cat = await resolveCategory(conn, b.category, b.categoryLabel);
+  const sku = String(b.sku || "").trim().toUpperCase() || (await nextSku(conn, skuPrefixOf(cat)));
+  const brandId = await resolveBrandId(conn, b.brand);
+  let res: ResultSetHeader;
+  try {
+    [res] = await conn.query<ResultSetHeader>(
+      `INSERT INTO san_pham (ma_sku, ten_san_pham, ma_danh_muc, ma_thuong_hieu, gia_ban, gia_goc, anh_chinh, bo_suu_tap_anh,
+                             da_ban, nhan_san_pham, san_pham_moi, ban_chay, dang_kinh_doanh, chat_lieu, chi_tiet_vai, mo_ta, bo_suu_tap)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        sku,
+        String(b.name).trim(),
+        cat.id,
+        brandId,
+        b.price,
+        b.originalPrice || null,
+        b.image,
+        JSON.stringify(b.gallery?.length ? b.gallery : [b.image]),
+        b.badge ?? null,
+        b.isNew ? 1 : 0,
+        b.isBestseller ? 1 : 0,
+        b.active === false ? 0 : 1,
+        b.material || null,
+        String(b.material || "").slice(0, 100) || null,
+        b.description || null,
+        await collectionText(conn, b.collectionTag),
+      ]
+    );
+  } catch (err: any) {
+    if (err?.code === "ER_DUP_ENTRY") throw new HttpError(409, `Mã SKU "${sku}" đã tồn tại.`);
+    throw err;
+  }
+  await syncVariants(conn, res.insertId, {
+    sizes,
+    colors,
+    stock: Number(b.stock) || 0,
+    variants: Array.isArray(b.variants) ? b.variants : undefined,
+  });
+  return res.insertId;
 }
 
 async function withTransaction<T>(fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
@@ -576,26 +706,28 @@ async function changeOrderStatus(conn: PoolConnection, orderId: string, nextDb: 
     );
   }
 
-  if (nextDb === "Hoan thanh") {
-    await conn.query(
-      `UPDATE thanh_toan SET trang_thai = 'Thanh cong', thoi_gian_thanh_toan = COALESCE(thoi_gian_thanh_toan, NOW())
-        WHERE ma_don_hang = ? AND trang_thai = 'Cho thanh toan'`,
-      [orderId]
-    );
-    if (o.ma_khach_hang) {
-      const [ks] = await conn.query<Row[]>(
-        "SELECT diem_tich_luy FROM khach_hang WHERE ma_khach_hang = ? FOR UPDATE",
-        [o.ma_khach_hang]
-      );
-      if (ks[0]) {
-        const points = (Number(ks[0].diem_tich_luy) || 0) + pointsOf(Number(o.tong_tien));
-        await conn.query("UPDATE khach_hang SET diem_tich_luy = ?, hang_thanh_vien = ? WHERE ma_khach_hang = ?", [
-          points,
-          tierOf(points),
-          o.ma_khach_hang,
-        ]);
-      }
-    }
+  if (nextDb === "Hoan thanh") await onOrderCompleted(conn, orderId, o.ma_khach_hang, Number(o.tong_tien));
+}
+
+/** Đơn chuyển sang Hoàn thành: thanh toán thành công, cộng điểm tích lũy cho khách. */
+async function onOrderCompleted(conn: PoolConnection, orderId: string, customerId: string | null, total: number) {
+  await conn.query(
+    `UPDATE thanh_toan SET trang_thai = 'Thanh cong', thoi_gian_thanh_toan = COALESCE(thoi_gian_thanh_toan, NOW())
+      WHERE ma_don_hang = ? AND trang_thai = 'Cho thanh toan'`,
+    [orderId]
+  );
+  if (!customerId) return;
+  const [ks] = await conn.query<Row[]>(
+    "SELECT diem_tich_luy FROM khach_hang WHERE ma_khach_hang = ? FOR UPDATE",
+    [customerId]
+  );
+  if (ks[0]) {
+    const points = (Number(ks[0].diem_tich_luy) || 0) + pointsOf(total);
+    await conn.query("UPDATE khach_hang SET diem_tich_luy = ?, hang_thanh_vien = ? WHERE ma_khach_hang = ?", [
+      points,
+      tierOf(points),
+      customerId,
+    ]);
   }
 }
 
@@ -631,6 +763,9 @@ async function getAdmins() {
   return rows.map(mapAdmin);
 }
 const getAdmin = async (id: string) => (await getAdmins()).find((a) => a.id === id) || null;
+/** Chỉ Super Admin xem được toàn bộ nhân sự; vai trò khác chỉ thấy tài khoản của mình. */
+const visibleAdmins = async (auth: { id: string; role: RoleKey }) =>
+  auth.role === "super_admin" ? getAdmins() : (await getAdmins()).filter((a) => a.id === auth.id);
 
 function parseMeasurements(r: Row) {
   const n = r.ghi_chu || "";
@@ -798,7 +933,7 @@ async function getRevenueMonths() {
     const r = byMonth.get(i + 1);
     return {
       label: `T${i + 1}`,
-      revenue: r ? Math.round((Number(r.doanh_thu) / 1_000_000) * 100) / 100 : 0, // triệu đồng
+      revenue: r ? Number(r.doanh_thu) / 1_000_000 : 0, // triệu đồng, không làm tròn để khớp số tiền thật
       orders: r ? Number(r.so_don) : 0,
       isPeak: false,
       projected: false,
@@ -814,10 +949,15 @@ const PERIOD_DAYS: Record<string, number> = { day: 1, week: 7, month: 30 };
 /** Số liệu Dashboard tính bằng SQL. Kỳ tính lùi từ ngày có đơn gần nhất. */
 async function getStats(period: string) {
   const days = PERIOD_DAYS[period] || 30;
+  // anchor = ngày sau ngày cuối kỳ (mốc loại trừ); from/to là ngày đầu và ngày cuối kỳ để hiển thị
   const [[anchorRow]] = await pool.query<Row[]>(
-    "SELECT DATE(COALESCE(MAX(ngay_dat), NOW())) + INTERVAL 1 DAY AS anchor FROM don_hang"
+    `SELECT DATE_FORMAT(a, '%Y-%m-%d') AS anchor,
+            DATE_FORMAT(a - INTERVAL ? DAY, '%Y-%m-%d') AS from_day,
+            DATE_FORMAT(a - INTERVAL 1 DAY, '%Y-%m-%d') AS to_day
+       FROM (SELECT DATE(COALESCE(MAX(ngay_dat), NOW())) + INTERVAL 1 DAY AS a FROM don_hang) t`,
+    [days]
   );
-  const anchor = String(anchorRow.anchor).slice(0, 10);
+  const anchor = String(anchorRow.anchor);
   const sumIn = async (fromDays: number, toDays: number) => {
     const [[r]] = await pool.query<Row[]>(
       `SELECT COALESCE(SUM(tong_tien), 0) AS revenue, COUNT(*) AS orders
@@ -857,7 +997,8 @@ async function getStats(period: string) {
 
   return {
     period: PERIOD_DAYS[period] ? period : "month",
-    from: anchor,
+    from: String(anchorRow.from_day),
+    to: String(anchorRow.to_day),
     revenue: cur.revenue,
     orders: cur.orders,
     avgOrderValue: cur.orders ? Math.round(cur.revenue / cur.orders) : 0,
@@ -875,9 +1016,29 @@ async function getStats(period: string) {
   };
 }
 
-function buildContent(products: ApiProduct[]) {
+function customCollectionCard(c: CustomCollection, products: ApiProduct[]) {
+  const d = new Date(c.createdAt);
+  const first = products.find((p) => p.active && p.collectionTag === c.tag);
+  return {
+    id: `col-${c.tag}`,
+    category: c.tag,
+    seasonBadge: c.season || "Bộ sưu tập mới",
+    tagLeft: "Mới",
+    dateLabel: `${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`,
+    title: c.title,
+    description: "",
+    fabricNote: "",
+    shortCode: c.title,
+    paletteLabel: "",
+    swatches: [] as string[],
+    badgeColorClass: "bg-primary text-on-primary",
+    image: first?.image || HERO_SLIDES[0].image,
+  };
+}
+
+function buildContent(products: ApiProduct[], customs: CustomCollection[], categories: CategoryInfo[]) {
   const byId = new Map(products.map((p) => [p.id, p]));
-  const collections = COLLECTIONS.map((c) => ({
+  const collections = [...COLLECTIONS, ...customs.map((c) => customCollectionCard(c, products))].map((c) => ({
     ...c,
     designCount: products.filter((p) => p.active && p.collectionTag === c.category).length,
   }));
@@ -891,7 +1052,12 @@ function buildContent(products: ApiProduct[]) {
     const originalTotal = items.reduce((s, it) => s + it.price, 0);
     return { ...l, items, originalTotal, salePrice: Math.round(originalTotal * 0.9) };
   }).filter((l) => l.items.length > 0);
-  return { heroSlides: HERO_SLIDES, collections, lookSets };
+  return {
+    heroSlides: HERO_SLIDES,
+    collections,
+    lookSets,
+    categories: categories.map(({ key, label, group }) => ({ key, label, group })),
+  };
 }
 
 /* ======================= Router ======================= */
@@ -913,8 +1079,28 @@ const forgotLimiter = rateLimit({
   message: "Quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau.",
 });
 
+const adminRequestLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: "Quá nhiều yêu cầu cấp tài khoản từ địa chỉ này. Vui lòng thử lại sau.",
+});
+
+const REQUESTABLE_ROLES: RoleKey[] = ["orders", "stylist"];
+
+function mapAdminRequest(r: Row) {
+  const key = roleKeyOf(r.vai_tro);
+  return {
+    id: Number(r.ma_yeu_cau),
+    name: r.ho_ten,
+    email: r.email,
+    phone: r.so_dien_thoai || "",
+    roleKey: key,
+    roleBadge: ROLE_INFO[key].badge,
+    createdAt: new Date(String(r.ngay_tao).replace(" ", "T")).toLocaleString("vi-VN"),
+  };
+}
+
 const resetLink = (token: string) => `${appUrl()}/dat-lai-mat-khau?token=${encodeURIComponent(token)}`;
-const simulationEnabled = () => process.env.PAYMENT_SIMULATION !== "off";
 
 /** Đối chiếu cookie quản trị với DB ở mỗi yêu cầu, để khóa / xóa / đổi vai trò có hiệu lực ngay. */
 async function refreshAdminAuth(req: Request, res: Response, next: NextFunction) {
@@ -946,15 +1132,17 @@ export function createApiRouter() {
     "/bootstrap",
     wrap(async (req, res) => {
       const isAdmin = !!req.auth.admin;
-      const canSeeOrders = ["super_admin", "orders"].includes(req.auth.admin?.role || "");
-      const [products, orders, admins, revenueMonths, coupons] = await Promise.all([
+      const canSeeOrders = ["super_admin", "orders", "stylist"].includes(req.auth.admin?.role || "");
+      const [products, orders, admins, revenueMonths, coupons, customs, categories] = await Promise.all([
         getProducts(),
         canSeeOrders ? getOrders() : Promise.resolve([]),
-        isAdmin ? getAdmins() : Promise.resolve([]),
+        isAdmin ? visibleAdmins(req.auth.admin!) : Promise.resolve([]),
         isAdmin ? getRevenueMonths() : Promise.resolve([]),
         getCoupons(),
+        getCustomCollections(),
+        getCategories(),
       ]);
-      res.json({ products, orders, admins, revenueMonths, coupons, ...buildContent(products) });
+      res.json({ products, orders, admins, revenueMonths, coupons, ...buildContent(products, customs, categories) });
     })
   );
 
@@ -1029,62 +1217,69 @@ export function createApiRouter() {
 
   r.post(
     "/products",
-    requireAdmin("inventory"),
+    requireAdmin("orders"),
     wrap(async (req, res) => {
       const b = req.body || {};
-      if (!b.name || !b.sku || !(Number(b.price) > 0)) throw new HttpError(400, "Thiếu tên, SKU hoặc giá sản phẩm.");
-      if (!b.image) throw new HttpError(400, "Vui lòng chọn ảnh chính cho sản phẩm.");
-      const sizes: string[] = Array.isArray(b.sizes) && b.sizes.length ? b.sizes : ["Standard"];
-      const colors: string[] = (Array.isArray(b.colors) ? b.colors : []).map((c: { name: string }) => c.name);
-      if (colors.length === 0) colors.push("Mặc định");
-
-      const id = await withTransaction(async (conn) => {
-        const catId = await resolveCategoryId(conn, b.category, b.categoryLabel);
-        const brandId = await resolveBrandId(conn, b.brand);
-        let res: ResultSetHeader;
-        try {
-          [res] = await conn.query<ResultSetHeader>(
-            `INSERT INTO san_pham (ma_sku, ten_san_pham, ma_danh_muc, ma_thuong_hieu, gia_ban, gia_goc, anh_chinh, bo_suu_tap_anh,
-                                   da_ban, nhan_san_pham, san_pham_moi, ban_chay, dang_kinh_doanh, chat_lieu, chi_tiet_vai, mo_ta, bo_suu_tap)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              b.sku,
-              b.name,
-              catId,
-              brandId,
-              b.price,
-              b.originalPrice ?? null,
-              b.image,
-              JSON.stringify(b.gallery?.length ? b.gallery : [b.image]),
-              b.badge ?? null,
-              b.isNew ? 1 : 0,
-              b.isBestseller ? 1 : 0,
-              b.active === false ? 0 : 1,
-              b.material || null,
-              String(b.material || "").slice(0, 100) || null,
-              b.description || null,
-              collectionText(b.collectionTag),
-            ]
-          );
-        } catch (err: any) {
-          if (err?.code === "ER_DUP_ENTRY") throw new HttpError(409, `Mã SKU "${b.sku}" đã tồn tại.`);
-          throw err;
-        }
-        await syncVariants(conn, res.insertId, {
-          sizes,
-          colors,
-          stock: Number(b.stock) || 0,
-          variants: Array.isArray(b.variants) ? b.variants : undefined,
-        });
-        return res.insertId;
-      });
+      const err = productInputError(b);
+      if (err) throw new HttpError(400, err);
+      const id = await withTransaction((conn) => insertProduct(conn, b));
       res.status(201).json(await getProduct(id));
+    })
+  );
+
+  r.post(
+    "/products/bulk",
+    requireAdmin("orders"),
+    wrap(async (req, res) => {
+      const items: any[] = Array.isArray(req.body?.items) ? req.body.items : [];
+      if (items.length === 0) throw new HttpError(400, "Danh sách sản phẩm trống.");
+      if (items.length > BULK_LIMIT) throw new HttpError(400, `Mỗi lần nhập tối đa ${BULK_LIMIT} sản phẩm.`);
+
+      const errors: Array<{ row: number; message: string }> = [];
+      const categories = await getCategories();
+      const seenSku = new Map<string, number>();
+      items.forEach((b, i) => {
+        const row = i + 1;
+        const msg = productInputError(b);
+        if (msg) errors.push({ row, message: msg });
+        const catKey = String(b?.category || "");
+        if (catKey && !categories.some((c) => c.key === catKey || c.label === catKey || c.label === b.categoryLabel))
+          errors.push({ row, message: `Không có danh mục "${catKey}".` });
+        const sku = String(b?.sku || "").trim().toUpperCase();
+        if (sku) {
+          if (seenSku.has(sku)) errors.push({ row, message: `SKU "${sku}" trùng với dòng ${seenSku.get(sku)}.` });
+          else seenSku.set(sku, row);
+        }
+      });
+      if (seenSku.size) {
+        const [dup] = await pool.query<Row[]>("SELECT ma_sku FROM san_pham WHERE ma_sku IN (?)", [[...seenSku.keys()]]);
+        for (const d of dup) errors.push({ row: seenSku.get(String(d.ma_sku))!, message: `SKU "${d.ma_sku}" đã tồn tại.` });
+      }
+      if (errors.length) {
+        errors.sort((a, b) => a.row - b.row);
+        return res.status(400).json({ error: `Có ${errors.length} lỗi, chưa nhập sản phẩm nào.`, errors });
+      }
+
+      const ids = await withTransaction(async (conn) => {
+        const out: number[] = [];
+        for (let i = 0; i < items.length; i++) {
+          try {
+            out.push(await insertProduct(conn, items[i]));
+          } catch (e) {
+            if (e instanceof HttpError) throw new HttpError(e.status, `Dòng ${i + 1}: ${e.message}`);
+            throw e;
+          }
+        }
+        return out;
+      });
+      const created = await Promise.all(ids.map((id) => getProduct(id)));
+      res.status(201).json({ created: created.length, items: created });
     })
   );
 
   r.get(
     "/products/check-sku",
-    requireAdmin("inventory"),
+    requireAdmin("orders"),
     wrap(async (req, res) => {
       const sku = String(req.query.sku || "").trim();
       const exclude = req.query.exclude ? fromPid(String(req.query.exclude)) : 0;
@@ -1093,9 +1288,53 @@ export function createApiRouter() {
     })
   );
 
+  r.post(
+    "/categories",
+    requireAdmin("orders"),
+    wrap(async (req, res) => {
+      const name = String(req.body?.name || "").trim();
+      if (!name || name.length > 100) throw new HttpError(400, "Tên danh mục phải từ 1 đến 100 ký tự.");
+      const accessory = req.body?.group === "phu-kien";
+      const [roots] = await pool.query<Row[]>("SELECT ma_danh_muc, ten_danh_muc FROM danh_muc WHERE ma_danh_muc_cha IS NULL ORDER BY ma_danh_muc");
+      const parent = roots.find((r) => /phụ kiện/i.test(r.ten_danh_muc) === accessory) || roots[0];
+      if (!parent) throw new HttpError(400, "Chưa có danh mục gốc.");
+      const [dup] = await pool.query<Row[]>("SELECT 1 FROM danh_muc WHERE ten_danh_muc = ?", [name]);
+      if (dup.length) throw new HttpError(409, `Danh mục "${name}" đã tồn tại.`);
+      const [ins] = await pool.query<ResultSetHeader>(
+        `INSERT INTO danh_muc (ma_danh_muc_cha, ten_danh_muc, thu_tu_hien_thi)
+         SELECT ?, ?, COALESCE(MAX(thu_tu_hien_thi), 0) + 1 FROM danh_muc WHERE ma_danh_muc_cha = ?`,
+        [parent.ma_danh_muc, name, parent.ma_danh_muc]
+      );
+      const created = (await getCategories()).find((c) => c.id === ins.insertId)!;
+      res.status(201).json({ key: created.key, label: created.label, group: created.group });
+    })
+  );
+
+  r.post(
+    "/collections",
+    requireAdmin("orders"),
+    wrap(async (req, res) => {
+      const title = String(req.body?.title || "").trim();
+      const season = String(req.body?.season || "").trim();
+      if (!title || title.length > 100 || season.length > 100) throw new HttpError(400, "Tên bộ sưu tập phải từ 1 đến 100 ký tự.");
+      if (COLLECTIONS.some((c) => c.title.toLowerCase() === title.toLowerCase())) {
+        throw new HttpError(409, `Bộ sưu tập "${title}" đã tồn tại.`);
+      }
+      let ins: ResultSetHeader;
+      try {
+        [ins] = await pool.query<ResultSetHeader>("INSERT INTO bo_suu_tap (ten_bo_suu_tap, nhan_mua) VALUES (?, ?)", [title, season || null]);
+      } catch (err: any) {
+        if (err?.code === "ER_DUP_ENTRY") throw new HttpError(409, `Bộ sưu tập "${title}" đã tồn tại.`);
+        throw err;
+      }
+      const created = (await getCustomCollections()).find((c) => c.tag === `bst-${ins.insertId}`)!;
+      res.status(201).json({ ...customCollectionCard(created, []), designCount: 0 });
+    })
+  );
+
   r.patch(
     "/products/:id",
-    requireAdmin("inventory"),
+    requireAdmin("orders"),
     wrap(async (req, res) => {
       const id = fromPid(req.params.id);
       const b = req.body || {};
@@ -1121,8 +1360,8 @@ export function createApiRouter() {
         if ("description" in b) set("mo_ta", b.description);
         if ("image" in b) set("anh_chinh", b.image);
         if ("gallery" in b) set("bo_suu_tap_anh", JSON.stringify(b.gallery || []));
-        if ("collectionTag" in b) set("bo_suu_tap", collectionText(b.collectionTag));
-        if ("category" in b || "categoryLabel" in b) set("ma_danh_muc", await resolveCategoryId(conn, b.category, b.categoryLabel));
+        if ("collectionTag" in b) set("bo_suu_tap", await collectionText(conn, b.collectionTag));
+        if ("category" in b || "categoryLabel" in b) set("ma_danh_muc", (await resolveCategory(conn, b.category, b.categoryLabel)).id);
         if ("brand" in b) set("ma_thuong_hieu", await resolveBrandId(conn, b.brand));
         if (sets.length) {
           try {
@@ -1145,13 +1384,13 @@ export function createApiRouter() {
     })
   );
 
-  /** Sản phẩm đã có trong đơn hàng chỉ bị ẩn (xóa mềm); còn lại xóa hẳn. */
+  /** Sản phẩm đã có trong đơn hàng không được xóa, chỉ chuyển sang tạm ẩn; còn lại xóa hẳn. */
   r.post(
     "/products/delete",
-    requireAdmin("inventory"),
+    requireAdmin("orders"),
     wrap(async (req, res) => {
       const ids: number[] = (Array.isArray(req.body?.ids) ? req.body.ids : []).map(fromPid).filter(Boolean);
-      if (ids.length === 0) return res.json({ deleted: 0, hidden: 0, hiddenIds: [] });
+      if (ids.length === 0) return res.json({ deleted: 0, hidden: 0, hiddenIds: [], deletedIds: [] });
       const result = await withTransaction(async (conn) => {
         const [used] = await conn.query<Row[]>(
           `SELECT DISTINCT sp.ma_san_pham
@@ -1198,7 +1437,7 @@ export function createApiRouter() {
   /* ---------- Đơn hàng ---------- */
   r.get(
     "/orders",
-    requireAdmin("orders"),
+    requireAdmin("orders", "stylist"),
     wrap(async (req, res) => {
       const where: string[] = [];
       const params: unknown[] = [];
@@ -1299,7 +1538,7 @@ export function createApiRouter() {
         await conn.query(
           `INSERT INTO don_hang (ma_don_hang, ma_khach_hang, ma_khuyen_mai, ten_nguoi_nhan, so_dien_thoai, dia_chi_giao_hang, ghi_chu,
                                  tam_tinh, so_tien_giam, phi_van_chuyen, tong_tien, trang_thai_don_hang)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Cho xac nhan')`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Hoan thanh')`,
           [id, customerId, couponId, name, phone, address, b.note || null, subtotal, discount, shippingFee, total]
         );
         for (const l of lines) {
@@ -1314,11 +1553,13 @@ export function createApiRouter() {
             [l.qty, l.variantId]
           );
         }
+        // Chưa có cổng thanh toán thật: mọi đơn coi như đã thanh toán và hoàn thành ngay khi đặt
         await conn.query(
-          `INSERT INTO thanh_toan (ma_don_hang, phuong_thuc_thanh_toan, so_tien, trang_thai, noi_dung_giao_dich)
-           VALUES (?, ?, ?, 'Cho thanh toan', ?)`,
+          `INSERT INTO thanh_toan (ma_don_hang, phuong_thuc_thanh_toan, so_tien, trang_thai, thoi_gian_thanh_toan, noi_dung_giao_dich)
+           VALUES (?, ?, ?, 'Thanh cong', NOW(), ?)`,
           [id, PAYMENT_TO_DB[b.paymentMethod], total, `Thanh toan don hang ${id}`]
         );
+        await onOrderCompleted(conn, id, customerId, total);
         await conn.query(
           "DELETE ct FROM chi_tiet_gio_hang ct JOIN gio_hang gh ON gh.ma_gio_hang = ct.ma_gio_hang WHERE gh.ma_khach_hang = ?",
           [customerId]
@@ -1326,35 +1567,10 @@ export function createApiRouter() {
         return id;
       });
 
-      const online = b.paymentMethod === "card" || b.paymentMethod === "ewallet";
       res.status(201).json({
         order: await getOrder(orderId),
         products: await getProducts(),
-        payToken: online && simulationEnabled() ? signPayToken(orderId) : undefined,
       });
-    })
-  );
-
-  /** Cổng thanh toán mô phỏng cho thẻ / ví điện tử: không nhận thông tin thẻ, không có tiền thật. */
-  r.post(
-    "/payments/simulate",
-    wrap(async (req, res) => {
-      if (!simulationEnabled()) throw new HttpError(403, "Thanh toán mô phỏng đang tắt.");
-      const orderId = readPayToken(String(req.body?.token || ""));
-      if (!orderId) throw new HttpError(400, "Phiên thanh toán không hợp lệ hoặc đã hết hạn.");
-      if (req.body?.success !== true) {
-        return res.json({ paid: false, order: await getOrder(orderId) });
-      }
-      const [result] = await pool.query<ResultSetHeader>(
-        `UPDATE thanh_toan tt JOIN don_hang dh ON dh.ma_don_hang = tt.ma_don_hang
-            SET tt.trang_thai = 'Thanh cong', tt.thoi_gian_thanh_toan = NOW(), tt.ma_giao_dich = ?,
-                tt.noi_dung_giao_dich = CONCAT('[MO PHONG] Thanh toan don hang ', tt.ma_don_hang)
-          WHERE tt.ma_don_hang = ? AND tt.trang_thai = 'Cho thanh toan' AND dh.trang_thai_don_hang <> 'Da huy'
-            AND tt.phuong_thuc_thanh_toan IN ('The Quoc Te', 'Vi dien tu')`,
-        [`SIM-${crypto.randomUUID()}`, orderId]
-      );
-      if (result.affectedRows === 0) throw new HttpError(409, "Đơn hàng không có khoản thanh toán đang chờ.");
-      res.json({ paid: true, order: await getOrder(orderId) });
     })
   );
 
@@ -1673,7 +1889,7 @@ export function createApiRouter() {
   );
 
   /* ---------- Quản trị ---------- */
-  r.get("/admins", requireAdmin(), wrap(async (_req, res) => res.json(await getAdmins())));
+  r.get("/admins", requireAdmin(), wrap(async (req, res) => res.json(await visibleAdmins(req.auth.admin!))));
 
   r.post(
     "/admins/login",
@@ -1736,8 +1952,10 @@ export function createApiRouter() {
       const b = req.body || {};
       const name = String(b.name || "").trim();
       const email = String(b.email || "").trim();
+      const phone = String(b.phone || "").replace(/[\s.-]/g, "");
       if (!name || !email) throw new HttpError(400, "Thiếu tên hoặc email.");
       if (!EMAIL_RE.test(email)) throw new HttpError(400, "Email không hợp lệ.");
+      if (!PHONE_RE.test(phone)) throw new HttpError(400, "Vui lòng nhập số điện thoại hợp lệ.");
       const key: RoleKey = b.roleKey && b.roleKey in ROLE_INFO ? b.roleKey : roleKeyOf(`${b.roleTitle || ""} ${b.roleBadge || ""}`);
       if (key === "super_admin") throw new HttpError(400, "Không thể mời thêm Super Admin.");
       const no = await nextNumber(pool, "tai_khoan_quan_tri", "ma_quan_tri", "adm-", 1);
@@ -1747,9 +1965,9 @@ export function createApiRouter() {
       const branch = String(b.branch || "").trim().slice(0, 100) || null;
       try {
         await pool.query(
-          `INSERT INTO tai_khoan_quan_tri (ma_quan_tri, ho_ten, email, mat_khau, vai_tro, anh_dai_dien, chi_nhanh, trang_thai_hoat_dong)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
-          [id, name, email, initial, ROLE_INFO[key].db, b.avatar || null, branch]
+          `INSERT INTO tai_khoan_quan_tri (ma_quan_tri, ho_ten, email, mat_khau, vai_tro, anh_dai_dien, so_dien_thoai, chi_nhanh, trang_thai_hoat_dong)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+          [id, name, email, initial, ROLE_INFO[key].db, b.avatar || null, phone, branch]
         );
       } catch (err: any) {
         if (err?.code === "ER_DUP_ENTRY") throw new HttpError(409, "Email quản trị đã tồn tại.");
@@ -1807,6 +2025,114 @@ export function createApiRouter() {
       if (admin.isOwner) throw new HttpError(403, "Không thể xóa tài khoản Super Admin.");
       await pool.query("DELETE FROM tai_khoan_quan_tri WHERE ma_quan_tri = ?", [req.params.id]);
       res.json({ ok: true });
+    })
+  );
+
+  /* ---------- Yêu cầu cấp tài khoản quản trị ---------- */
+  r.post(
+    "/admin-requests",
+    adminRequestLimiter,
+    wrap(async (req, res) => {
+      const b = req.body || {};
+      const name = String(b.name || "").trim().slice(0, 100);
+      const email = String(b.email || "").trim().toLowerCase();
+      const password = String(b.password || "");
+      const phone = String(b.phone || "").replace(/[\s.-]/g, "");
+      const key = b.roleKey as RoleKey;
+      if (!name || !email || !password || !phone) throw new HttpError(400, "Vui lòng điền đầy đủ thông tin yêu cầu cấp tài khoản.");
+      if (!EMAIL_RE.test(email) || email.length > 150) throw new HttpError(400, "Email không hợp lệ.");
+      if (!PHONE_RE.test(phone)) throw new HttpError(400, "Số điện thoại không hợp lệ.");
+      if (password.length < 8) throw new HttpError(400, "Mật khẩu cần tối thiểu 8 ký tự.");
+      if (!REQUESTABLE_ROLES.includes(key)) throw new HttpError(400, "Vai trò đề xuất không hợp lệ.");
+      const [[admin]] = await pool.query<Row[]>("SELECT 1 FROM tai_khoan_quan_tri WHERE email = ?", [email]);
+      if (admin) throw new HttpError(409, "Email này đã có tài khoản quản trị.");
+      const [[pending]] = await pool.query<Row[]>(
+        "SELECT 1 FROM yeu_cau_quan_tri WHERE email = ? AND trang_thai = 'cho_duyet'",
+        [email]
+      );
+      if (pending) throw new HttpError(409, "Email này đã có yêu cầu đang chờ xét duyệt.");
+      await pool.query("INSERT INTO yeu_cau_quan_tri (ho_ten, email, so_dien_thoai, mat_khau, vai_tro) VALUES (?, ?, ?, ?, ?)", [
+        name,
+        email,
+        phone,
+        await hashPassword(password),
+        ROLE_INFO[key].db,
+      ]);
+      res.status(201).json({ ok: true });
+    })
+  );
+
+  r.get(
+    "/admin-requests",
+    requireAdmin("super_admin"),
+    wrap(async (_req, res) => {
+      const [rows] = await pool.query<Row[]>(
+        "SELECT * FROM yeu_cau_quan_tri WHERE trang_thai = 'cho_duyet' ORDER BY ngay_tao, ma_yeu_cau"
+      );
+      res.json(rows.map(mapAdminRequest));
+    })
+  );
+
+  r.post(
+    "/admin-requests/:id/approve",
+    requireAdmin("super_admin"),
+    wrap(async (req, res) => {
+      const reqRow = await withTransaction(async (conn) => {
+        const [[row]] = await conn.query<Row[]>(
+          "SELECT * FROM yeu_cau_quan_tri WHERE ma_yeu_cau = ? AND trang_thai = 'cho_duyet' FOR UPDATE",
+          [req.params.id]
+        );
+        if (!row) throw new HttpError(404, "Không tìm thấy yêu cầu đang chờ duyệt.");
+        const [[dup]] = await conn.query<Row[]>("SELECT 1 FROM tai_khoan_quan_tri WHERE email = ?", [row.email]);
+        if (dup) throw new HttpError(409, "Email quản trị đã tồn tại.");
+        const id = `adm-${await nextNumber(conn, "tai_khoan_quan_tri", "ma_quan_tri", "adm-", 1)}`;
+        await conn.query(
+          `INSERT INTO tai_khoan_quan_tri (ma_quan_tri, ho_ten, email, so_dien_thoai, mat_khau, vai_tro, trang_thai_hoat_dong)
+           VALUES (?, ?, ?, ?, ?, ?, 1)`,
+          [id, row.ho_ten, row.email, row.so_dien_thoai || null, row.mat_khau, row.vai_tro]
+        );
+        await conn.query(
+          "UPDATE yeu_cau_quan_tri SET trang_thai = 'da_duyet', ma_quan_tri_xu_ly = ?, ngay_xu_ly = NOW() WHERE ma_yeu_cau = ?",
+          [req.auth.admin!.id, row.ma_yeu_cau]
+        );
+        return { ho_ten: String(row.ho_ten), email: String(row.email), vai_tro: String(row.vai_tro), ma_quan_tri: id };
+      });
+      const badge = ROLE_INFO[roleKeyOf(reqRow.vai_tro)].badge;
+      const emailSent = await sendMail(
+        reqRow.email,
+        "Yêu cầu tài khoản quản trị K&M Fashion đã được duyệt",
+        `Xin chào ${reqRow.ho_ten},\n\nYêu cầu cấp tài khoản quản trị của bạn đã được duyệt với vai trò ${badge}.\n` +
+          `Đăng nhập tại: ${appUrl()}/admin/dang-nhap\nEmail đăng nhập: ${reqRow.email}\n` +
+          `Mật khẩu: mật khẩu bạn đã đề xuất khi gửi yêu cầu.`
+      );
+      res.status(201).json({ admin: await getAdmin(reqRow.ma_quan_tri), emailSent });
+    })
+  );
+
+  r.post(
+    "/admin-requests/:id/reject",
+    requireAdmin("super_admin"),
+    wrap(async (req, res) => {
+      const reason = String(req.body?.reason || "").trim().slice(0, 255) || null;
+      const [[row]] = await pool.query<Row[]>(
+        "SELECT * FROM yeu_cau_quan_tri WHERE ma_yeu_cau = ? AND trang_thai = 'cho_duyet'",
+        [req.params.id]
+      );
+      if (!row) throw new HttpError(404, "Không tìm thấy yêu cầu đang chờ duyệt.");
+      const [result] = await pool.query<ResultSetHeader>(
+        `UPDATE yeu_cau_quan_tri SET trang_thai = 'tu_choi', ly_do_tu_choi = ?, ma_quan_tri_xu_ly = ?, ngay_xu_ly = NOW()
+          WHERE ma_yeu_cau = ? AND trang_thai = 'cho_duyet'`,
+        [reason, req.auth.admin!.id, row.ma_yeu_cau]
+      );
+      if (!result.affectedRows) throw new HttpError(404, "Không tìm thấy yêu cầu đang chờ duyệt.");
+      const emailSent = await sendMail(
+        row.email,
+        "Yêu cầu tài khoản quản trị K&M Fashion không được duyệt",
+        `Xin chào ${row.ho_ten},\n\nYêu cầu cấp tài khoản quản trị của bạn đã bị từ chối.` +
+          (reason ? `\nLý do: ${reason}` : "") +
+          `\n\nVui lòng liên hệ Super Admin nếu cần thêm thông tin.`
+      );
+      res.json({ ok: true, emailSent });
     })
   );
 

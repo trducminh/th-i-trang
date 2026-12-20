@@ -25,6 +25,22 @@ CREATE TABLE IF NOT EXISTS tai_khoan_quan_tri (
   ngay_tao TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 1b. BANG YEU CAU CAP TAI KHOAN QUAN TRI (cho Super Admin duyet)
+CREATE TABLE IF NOT EXISTS yeu_cau_quan_tri (
+  ma_yeu_cau INT AUTO_INCREMENT PRIMARY KEY,
+  ho_ten VARCHAR(100) NOT NULL,
+  email VARCHAR(150) NOT NULL,
+  so_dien_thoai VARCHAR(20) NULL,
+  mat_khau VARCHAR(255) NOT NULL,
+  vai_tro VARCHAR(100) NOT NULL,
+  trang_thai ENUM('cho_duyet', 'da_duyet', 'tu_choi') NOT NULL DEFAULT 'cho_duyet',
+  ly_do_tu_choi VARCHAR(255) NULL,
+  ma_quan_tri_xu_ly VARCHAR(50) NULL,
+  ngay_tao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  ngay_xu_ly DATETIME NULL,
+  INDEX idx_yeucau_email_trangthai (email, trang_thai)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- 2. BANG KHACH HANG
 CREATE TABLE IF NOT EXISTS khach_hang (
   ma_khach_hang VARCHAR(50) PRIMARY KEY,
@@ -98,6 +114,14 @@ CREATE TABLE IF NOT EXISTS thuong_hieu (
   mo_ta TEXT,
   quoc_gia VARCHAR(100),
   trang_thai_hoat_dong BOOLEAN DEFAULT TRUE,
+  ngay_tao TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 5c. BANG BO SUU TAP (do admin them; 4 bo suu tap goc nam trong server/content.ts)
+CREATE TABLE IF NOT EXISTS bo_suu_tap (
+  ma_bo_suu_tap INT AUTO_INCREMENT PRIMARY KEY,
+  ten_bo_suu_tap VARCHAR(100) NOT NULL UNIQUE,
+  nhan_mua VARCHAR(100),
   ngay_tao TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
