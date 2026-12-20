@@ -40,7 +40,7 @@ Website bán thời trang: React 19 + Vite + Tailwind 4 (giao diện), Express +
 2. `npm install --legacy-peer-deps`, `npm run build`, rồi `npm start`.
 3. Phải có HTTPS, vì cookie đăng nhập chỉ gửi qua HTTPS ở chế độ production.
 4. Thư mục `uploads/` chứa ảnh tải lên, cần được giữ lại giữa các lần triển khai.
-5. Đổi mật khẩu các tài khoản demo và đặt `PAYMENT_SIMULATION=off` nếu bán hàng thật.
+5. Đổi mật khẩu các tài khoản demo. Chưa có cổng thanh toán thật: đơn VietQR / thẻ / ví được ghi "Đã thanh toán" ngay khi đặt.
 
 ## Tài khoản mẫu
 

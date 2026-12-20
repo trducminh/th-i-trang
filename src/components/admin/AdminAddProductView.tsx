@@ -1,43 +1,22 @@
 import React, { useState } from "react";
 import { useStore } from "../../context/StoreContext";
-import { ProductCategoryKey, ProductColorOption } from "../../types";
+import { CollectionTag, ProductCategoryKey, ProductColorOption } from "../../types";
 import { SafeImage } from "../common/SafeImage";
 import { api } from "../../api";
 import { VariantStockTable, variantKey } from "./VariantStockTable";
-
-// Ảnh chụp thật từ Unsplash (dùng khi chưa tải ảnh riêng)
-const DEFAULT_GALLERY = [
-  "https://images.unsplash.com/photo-1608234808654-2a8875faa7fd?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1604904612715-47bf9d9bc670?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1616065297556-f05bc00c9a3e?auto=format&fit=crop&w=900&q=80",
-];
+import { AdminBulkImport } from "./AdminBulkImport";
 
 export const AdminAddProductView: React.FC = () => {
-  const { addProduct, navigate, showToast } = useStore();
-  const [skuError, setSkuError] = useState("");
+  const { addProduct, navigate, showToast, categories, collections, addCategory, addCollection } = useStore();
   const [uploading, setUploading] = useState(0);
+  const [bulkMode, setBulkMode] = useState(false);
 
-  const checkSku = async (value = sku) => {
-    const v = value.trim().toUpperCase();
-    if (!v) return false;
-    try {
-      const { available } = await api.checkSku(v);
-      setSkuError(available ? "" : `Mã SKU "${v}" đã tồn tại.`);
-      return available;
-    } catch {
-      return true;
-    }
-  };
+  const [name, setName] = useState("");
+  const [brand, setBrand] = useState("");
+  const [material, setMaterial] = useState("");
+  const [description, setDescription] = useState("");
 
-  const [name, setName] = useState("Áo Blazer Dạ Cashmere Cắt May Tinh Xảo");
-  const [brand, setBrand] = useState("K&M Fashion");
-  const [sku, setSku] = useState("P09-BLAZER-2025");
-  const [material, setMaterial] = useState("100% Cashmere dệt thủ công Biella");
-  const [description, setDescription] = useState(
-    "Mẫu áo Blazer may đo từ len Cashmere thượng hạng vùng Nội Mông, xử lý bề mặt nhung mờ tinh khiết. Phom dáng ve nhọn (Peak Lapel) phóng khoáng, đệm vai cấu trúc mềm tự nhiên kết hợp kỹ thuật đột ve thủ công (Pick stitching) mang lại vẻ vương giả nhưng tối giản tuyệt đối cho quý khách hàng Atelier."
-  );
-
-  const [images, setImages] = useState<string[]>(DEFAULT_GALLERY);
+  const [images, setImages] = useState<string[]>([]);
   const [sizes, setSizes] = useState<string[]>(["S", "M", "L", "XL"]);
   const [newSizeInput, setNewSizeInput] = useState("");
   const [colors, setColors] = useState<ProductColorOption[]>([
@@ -48,8 +27,8 @@ export const AdminAddProductView: React.FC = () => {
   ]);
   const [newColorInput, setNewColorInput] = useState("");
 
-  const [originalPrice, setOriginalPrice] = useState("2150000");
-  const [salePrice, setSalePrice] = useState("1850000");
+  const [originalPrice, setOriginalPrice] = useState("");
+  const [salePrice, setSalePrice] = useState("");
   const [stocks, setStocks] = useState<Record<string, number>>({});
   const variants = sizes.flatMap((s) =>
     colors.map((c) => ({ size: s, color: c.name, stock: stocks[variantKey(s, c.name)] ?? 0 }))
@@ -58,11 +37,35 @@ export const AdminAddProductView: React.FC = () => {
   const fillStocks = (n: number) =>
     setStocks(Object.fromEntries(variants.map((v) => [variantKey(v.size, v.color), n])));
   const [category, setCategory] = useState<ProductCategoryKey>("ao-blazer");
-  const [collectionTag, setCollectionTag] = useState<"ss25" | "fw24" | "capsule" | "evening">(
-    "fw24"
-  );
+  const [collectionTag, setCollectionTag] = useState<CollectionTag>("fw24");
   const [isNew, setIsNew] = useState(true);
   const [active, setActive] = useState(true);
+
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryGroup, setNewCategoryGroup] = useState<"thoi-trang" | "phu-kien">("thoi-trang");
+  const [addingCollection, setAddingCollection] = useState(false);
+  const [newCollectionTitle, setNewCollectionTitle] = useState("");
+  const [newCollectionSeason, setNewCollectionSeason] = useState("");
+
+  const handleAddCategory = async () => {
+    if (!newCategoryName.trim()) return;
+    const created = await addCategory(newCategoryName.trim(), newCategoryGroup);
+    if (!created) return;
+    setCategory(created.key);
+    setNewCategoryName("");
+    setAddingCategory(false);
+  };
+
+  const handleAddCollection = async () => {
+    if (!newCollectionTitle.trim()) return;
+    const created = await addCollection(newCollectionTitle.trim(), newCollectionSeason.trim());
+    if (!created) return;
+    setCollectionTag(created.category);
+    setNewCollectionTitle("");
+    setNewCollectionSeason("");
+    setAddingCollection(false);
+  };
 
   const origNum = Number(originalPrice.replace(/\D/g, "")) || 0;
   const saleNum = Number(salePrice.replace(/\D/g, "")) || 0;
@@ -70,10 +73,6 @@ export const AdminAddProductView: React.FC = () => {
     origNum > 0 && saleNum > 0 && saleNum < origNum
       ? Math.round(((origNum - saleNum) / origNum) * 100)
       : 0;
-
-  const insertMarkdown = (snippet: string) => {
-    setDescription((prev) => `${prev}${prev.endsWith("\n") ? "" : " "}${snippet}`);
-  };
 
   const handleUploadImages = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -125,8 +124,8 @@ export const AdminAddProductView: React.FC = () => {
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!name.trim() || !sku.trim() || origNum <= 0) {
-      showToast("Vui lòng nhập đầy đủ Tên sản phẩm, Mã SKU và Giá niêm yết > 0.", "warning");
+    if (!name.trim() || origNum <= 0) {
+      showToast("Vui lòng nhập Tên sản phẩm và Giá niêm yết > 0.", "warning");
       return;
     }
     if (sizes.length === 0 || colors.length === 0) {
@@ -137,29 +136,18 @@ export const AdminAddProductView: React.FC = () => {
       showToast("Ảnh đang được tải lên, vui lòng đợi.", "warning");
       return;
     }
-    if (!(await checkSku())) {
-      showToast("Mã SKU đã tồn tại, vui lòng chọn mã khác.", "warning");
+    if (images.length === 0) {
+      showToast("Vui lòng tải lên ít nhất một ảnh sản phẩm.", "warning");
       return;
     }
-
-    const categoryMeta: Record<
-      ProductCategoryKey,
-      { label: string; group: "ao-dam" | "quan-tay" | "phu-kien"; tab: "women" | "accessories" }
-    > = {
-      "ao-blazer": { label: "Áo Sơ Mi & Blazer", group: "ao-dam", tab: "women" },
-      "quan-tay": { label: "Quần Âu & Trousers", group: "quan-tay", tab: "women" },
-      "vay-dam": { label: "Váy & Đầm Lụa", group: "ao-dam", tab: "women" },
-      "trang-suc": { label: "Trang Sức Thủ Công", group: "phu-kien", tab: "accessories" },
-      "kinh-mat": { label: "Kính Mắt Gọng Gỗ", group: "phu-kien", tab: "accessories" },
-      "tui-xach": { label: "Túi Xách Da Mộc", group: "phu-kien", tab: "accessories" },
-      "phu-kien": { label: "Phụ Kiện Khác", group: "phu-kien", tab: "accessories" },
-    };
-
+    const meta = categories.find((c) => c.key === category);
+    if (!meta) {
+      showToast("Vui lòng chọn danh mục sản phẩm.", "warning");
+      return;
+    }
     const finalPrice = saleNum > 0 && saleNum < origNum ? saleNum : origNum;
-    const meta = categoryMeta[category];
 
     const created = await addProduct({
-      sku: sku.trim().toUpperCase(),
       name: name.trim(),
       brand: brand.trim() || "K&M Fashion",
       category,
@@ -172,13 +160,13 @@ export const AdminAddProductView: React.FC = () => {
       badge: isNew ? "MỚI" : "TIÊU CHUẨN",
       isNew,
       isBestseller: false,
-      bestsellerTab: meta.tab,
+      bestsellerTab: meta.group === "phu-kien" ? "accessories" : "women",
       stock: totalStock,
       maxStock: Math.max(50, totalStock),
       variants,
       material: material.trim() || "Chất liệu tự nhiên Atelier",
       description: description.trim(),
-      image: images[0] || DEFAULT_GALLERY[0],
+      image: images[0],
       gallery: images,
       sizes,
       colors,
@@ -188,29 +176,10 @@ export const AdminAddProductView: React.FC = () => {
     if (created) navigate("admin-products");
   };
 
+  if (bulkMode) return <AdminBulkImport onBack={() => setBulkMode(false)} />;
+
   return (
     <div className="flex flex-col w-full pb-space-xl">
-      {/* Validation Banner */}
-      <div className="mb-space-lg bg-surface-container-low rounded-lg p-space-md shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-space-sm">
-          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
-            <span className="material-symbols-outlined text-[18px]">verified</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="font-label-md text-label-md text-on-surface font-semibold">
-              Quy chuẩn dữ liệu Atelier kích hoạt
-            </span>
-            <span className="font-body-sm text-body-sm text-on-surface-variant">
-              Hệ thống tự động đồng bộ tồn kho và xác thực mã SKU Atelier theo tiêu chuẩn may đo cao cấp.
-            </span>
-          </div>
-        </div>
-        <div className="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase bg-primary-fixed/40 px-space-sm py-space-xs rounded self-start sm:self-auto">
-          <span className="inline-block w-2 h-2 rounded-full bg-primary animate-pulse" />
-          Sẵn sàng ghi nhận
-        </div>
-      </div>
-
       {/* Header & Actions */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-md mb-space-xl">
         <div className="flex flex-col gap-space-xs">
@@ -221,15 +190,20 @@ export const AdminAddProductView: React.FC = () => {
           </div>
           <div className="flex items-baseline gap-space-sm flex-wrap">
             <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight">
-              Tạo Mới Sản Phẩm May Đo
+              Tạo Mới Sản Phẩm
             </h1>
-            <span className="font-caption text-caption px-space-sm py-0.5 rounded bg-surface-container-high text-on-surface-variant tracking-wider uppercase font-semibold">
-              Mã: NEW-ITEM
-            </span>
           </div>
         </div>
 
         <div className="flex items-center gap-space-sm self-start md:self-auto">
+          <button
+            type="button"
+            onClick={() => setBulkMode(true)}
+            className="inline-flex items-center gap-space-xs px-space-lg py-2.5 rounded border border-outline-variant text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors"
+          >
+            <span className="material-symbols-outlined text-[18px]">upload_file</span>
+            <span>Thêm nhiều</span>
+          </button>
           <button
             type="button"
             onClick={() => navigate("admin-products")}
@@ -275,18 +249,16 @@ export const AdminAddProductView: React.FC = () => {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  placeholder="VD: Áo Blazer Linen Xanh Rêu"
                   required
                   className="w-full h-11 px-space-md rounded bg-surface-container-low text-on-surface font-body-lg text-body-lg focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary transition-all shadow-inner"
                 />
-                <span className="font-caption text-caption text-on-surface-variant">
-                  Tên hiển thị độc quyền trên catalog lookbook và hóa đơn may đo.
-                </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-space-md">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
                 <div className="flex flex-col gap-space-xs">
                   <label className="font-label-md text-label-md text-on-surface font-medium">
-                    Thương hiệu <span className="text-error">*</span>
+                    Thương hiệu
                   </label>
                   <div className="relative flex items-center">
                     <span className="material-symbols-outlined absolute left-3 text-outline text-[18px]">
@@ -296,34 +268,10 @@ export const AdminAddProductView: React.FC = () => {
                       type="text"
                       value={brand}
                       onChange={(e) => setBrand(e.target.value)}
-                      required
+                      placeholder="Để trống = K&M Fashion"
                       className="w-full h-11 pl-10 pr-space-md rounded bg-surface-container-low text-on-surface font-body-md text-body-md font-medium focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary shadow-inner"
                     />
                   </div>
-                </div>
-
-                <div className="flex flex-col gap-space-xs">
-                  <label className="font-label-md text-label-md text-on-surface font-medium">
-                    Mã SKU Atelier <span className="text-error">*</span>
-                  </label>
-                  <div className="relative flex items-center">
-                    <span className="material-symbols-outlined absolute left-3 text-outline text-[18px]">
-                      barcode
-                    </span>
-                    <input
-                      type="text"
-                      value={sku}
-                      onChange={(e) => {
-                        setSku(e.target.value);
-                        setSkuError("");
-                      }}
-                      onBlur={() => checkSku()}
-                      aria-invalid={!!skuError}
-                      required
-                      className="w-full h-11 pl-10 pr-space-md rounded bg-surface-container-low text-on-surface font-label-md text-label-md tracking-wider font-semibold focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary uppercase shadow-inner"
-                    />
-                  </div>
-                  {skuError && <p className="text-caption text-error">{skuError}</p>}
                 </div>
 
                 <div className="flex flex-col gap-space-xs">
@@ -334,6 +282,7 @@ export const AdminAddProductView: React.FC = () => {
                     type="text"
                     value={material}
                     onChange={(e) => setMaterial(e.target.value)}
+                    placeholder="VD: 100% Linen"
                     className="w-full h-11 px-space-md rounded bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary shadow-inner"
                   />
                 </div>
@@ -344,49 +293,13 @@ export const AdminAddProductView: React.FC = () => {
                   <label className="font-label-md text-label-md text-on-surface font-medium">
                     Mô tả chi tiết &amp; Cảm hứng thiết kế <span className="text-error">*</span>
                   </label>
-                  <span className="font-caption text-caption text-outline">Rich-Text Markdown</span>
-                </div>
-                <div className="flex items-center gap-space-xs p-1.5 bg-surface-container-high rounded-t-lg">
-                  <button
-                    type="button"
-                    onClick={() => insertMarkdown("**Vải tự nhiên**")}
-                    title="Đậm"
-                    className="p-1 rounded hover:bg-surface-container-lowest text-on-surface-variant"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">format_bold</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertMarkdown("*May đo thủ công*")}
-                    title="Nghiêng"
-                    className="p-1 rounded hover:bg-surface-container-lowest text-on-surface-variant"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">format_italic</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertMarkdown("\n- Đường chỉ đột ve tinh xảo")}
-                    title="Gạch đầu dòng"
-                    className="p-1 rounded hover:bg-surface-container-lowest text-on-surface-variant"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">
-                      format_list_bulleted
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertMarkdown("\n> Triết lý K&M Atelier")}
-                    title="Trích dẫn"
-                    className="p-1 rounded hover:bg-surface-container-lowest text-on-surface-variant"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">format_quote</span>
-                  </button>
                 </div>
                 <textarea
                   rows={5}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full p-space-md rounded-b-lg bg-surface-container-low text-on-surface font-body-md text-body-md leading-relaxed focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary transition-all resize-y shadow-inner"
+                  placeholder="Mô tả chất liệu, phom dáng, cảm hứng thiết kế..."
+                  className="w-full p-space-md rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md leading-relaxed focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary transition-all resize-y shadow-inner"
                 />
               </div>
             </div>
@@ -593,6 +506,7 @@ export const AdminAddProductView: React.FC = () => {
                     type="text"
                     value={originalPrice}
                     onChange={(e) => setOriginalPrice(e.target.value)}
+                    placeholder="VD: 1500000"
                     required
                     className="w-full h-11 px-space-md pr-10 rounded bg-surface-container-low text-on-surface font-title-md text-title-md font-semibold text-right focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary shadow-inner"
                   />
@@ -621,6 +535,7 @@ export const AdminAddProductView: React.FC = () => {
                     type="text"
                     value={salePrice}
                     onChange={(e) => setSalePrice(e.target.value)}
+                    placeholder="Để trống nếu không giảm giá"
                     className="w-full h-11 px-space-md pr-10 rounded bg-surface-container-low text-on-surface font-title-md text-title-md font-semibold text-right focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary shadow-inner"
                   />
                   <span className="absolute right-3 font-label-md text-label-md text-on-surface-variant font-medium">
@@ -671,52 +586,143 @@ export const AdminAddProductView: React.FC = () => {
 
             <div className="flex flex-col gap-space-md">
               <div className="flex flex-col gap-space-xs">
-                <label className="font-label-md text-label-md text-on-surface font-medium">
-                  Danh mục sản phẩm <span className="text-error">*</span>
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="font-label-md text-label-md text-on-surface font-medium">
+                    Danh mục sản phẩm <span className="text-error">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setAddingCategory((v) => !v)}
+                    className="inline-flex items-center gap-1 text-primary font-label-sm text-label-sm hover:underline"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">{addingCategory ? "close" : "add"}</span>
+                    {addingCategory ? "Đóng" : "Thêm mới"}
+                  </button>
+                </div>
                 <div className="relative flex items-center">
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as ProductCategoryKey)}
                     className="w-full h-11 px-space-md pr-10 rounded bg-surface-container-low text-on-surface font-body-md text-body-md appearance-none focus:outline-none focus:ring-1 focus:ring-primary shadow-inner"
                   >
-                    <option value="ao-blazer">Áo sơ mi &amp; Blazer</option>
-                    <option value="vay-dam">Váy &amp; Đầm lụa</option>
-                    <option value="quan-tay">Quần tây may đo</option>
-                    <option value="tui-xach">Túi xách da thủ công</option>
-                    <option value="trang-suc">Trang sức thủ công</option>
-                    <option value="kinh-mat">Kính mắt gọng gỗ</option>
-                    <option value="phu-kien">Phụ kiện lụa &amp; da</option>
+                    {categories.map((c) => (
+                      <option key={c.key} value={c.key}>
+                        {c.label}
+                      </option>
+                    ))}
                   </select>
                   <span className="material-symbols-outlined absolute right-3 pointer-events-none text-outline text-[20px]">
                     expand_more
                   </span>
                 </div>
+                {addingCategory && (
+                  <div className="flex flex-col gap-space-xs p-space-sm rounded bg-surface-container-low">
+                    <input
+                      type="text"
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddCategory();
+                        }
+                      }}
+                      placeholder="Tên danh mục mới, VD: Giày Da"
+                      maxLength={100}
+                      className="w-full h-10 px-space-md rounded bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                    <div className="flex items-center gap-space-xs">
+                      <select
+                        value={newCategoryGroup}
+                        onChange={(e) => setNewCategoryGroup(e.target.value as "thoi-trang" | "phu-kien")}
+                        className="flex-1 h-10 px-space-sm rounded bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                      >
+                        <option value="thoi-trang">Thuộc nhóm Thời trang</option>
+                        <option value="phu-kien">Thuộc nhóm Phụ kiện</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={handleAddCategory}
+                        className="h-10 px-space-md rounded bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container"
+                      >
+                        Thêm
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col gap-space-xs">
-                <label className="font-label-md text-label-md text-on-surface font-medium">
-                  Bộ sưu tập mùa (Collection)
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="font-label-md text-label-md text-on-surface font-medium">
+                    Bộ sưu tập mùa (Collection)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setAddingCollection((v) => !v)}
+                    className="inline-flex items-center gap-1 text-primary font-label-sm text-label-sm hover:underline"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">{addingCollection ? "close" : "add"}</span>
+                    {addingCollection ? "Đóng" : "Thêm mới"}
+                  </button>
+                </div>
                 <div className="relative flex items-center">
                   <select
                     value={collectionTag}
-                    onChange={(e) =>
-                      setCollectionTag(
-                        e.target.value as "ss25" | "fw24" | "capsule" | "evening"
-                      )
-                    }
+                    onChange={(e) => setCollectionTag(e.target.value as CollectionTag)}
                     className="w-full h-11 px-space-md pr-10 rounded bg-surface-container-low text-on-surface font-body-md text-body-md appearance-none focus:outline-none focus:ring-1 focus:ring-primary shadow-inner"
                   >
-                    <option value="fw24">Bộ sưu tập Thu Đông (Timeless Heritage)</option>
-                    <option value="ss25">Bộ sưu tập Xuân Hè 2025 (Urban Botanical)</option>
-                    <option value="capsule">Signature Heritage Capsule</option>
-                    <option value="evening">Atelier Evening Exclusive</option>
+                    {collections.map((c) => (
+                      <option key={c.category} value={c.category}>
+                        {c.seasonBadge} ({c.title})
+                      </option>
+                    ))}
                   </select>
                   <span className="material-symbols-outlined absolute right-3 pointer-events-none text-outline text-[20px]">
                     expand_more
                   </span>
                 </div>
+                {addingCollection && (
+                  <div className="flex flex-col gap-space-xs p-space-sm rounded bg-surface-container-low">
+                    <input
+                      type="text"
+                      value={newCollectionTitle}
+                      onChange={(e) => setNewCollectionTitle(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddCollection();
+                        }
+                      }}
+                      placeholder="Tên bộ sưu tập, VD: Summer Breeze"
+                      maxLength={100}
+                      className="w-full h-10 px-space-md rounded bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                    <div className="flex items-center gap-space-xs">
+                      <input
+                        type="text"
+                        value={newCollectionSeason}
+                        onChange={(e) => setNewCollectionSeason(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleAddCollection();
+                          }
+                        }}
+                        placeholder="Mùa, VD: Xuân Hè 2026"
+                        maxLength={100}
+                        className="flex-1 h-10 px-space-md rounded bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddCollection}
+                        className="h-10 px-space-md rounded bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container"
+                      >
+                        Thêm
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </section>
@@ -739,7 +745,7 @@ export const AdminAddProductView: React.FC = () => {
                     Sản phẩm mới (New Arrival)
                   </span>
                   <span className="font-caption text-caption text-on-surface-variant">
-                    Gắn nhãn ribbon nổi bật ở đầu Lookbook
+                    Hiển thị ở trang Hàng Mới Về
                   </span>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer shrink-0">

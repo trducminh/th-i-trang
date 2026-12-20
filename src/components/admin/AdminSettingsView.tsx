@@ -1,7 +1,8 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useStore } from "../../context/StoreContext";
 import { SafeImage } from "../common/SafeImage";
 import { api } from "../../api";
+import type { AdminRequest } from "../../types";
 
 type SettingsTab = "profile" | "password" | "team";
 
@@ -11,23 +12,59 @@ export const AdminSettingsView: React.FC = () => {
     admins,
     updateCurrentAdminProfile,
     addAdminUser,
+    approveAdminRequest,
     toggleAdminActive,
     deleteAdminUser,
     showToast,
     changeAdminPassword,
   } = useStore();
 
+  const isSuperAdmin = currentAdmin?.roleKey === "super_admin";
+  const [requests, setRequests] = useState<AdminRequest[]>([]);
+  const [busyRequestId, setBusyRequestId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    api
+      .getAdminRequests()
+      .then(setRequests)
+      .catch((err) => showToast(err instanceof Error ? err.message : "Không tải được yêu cầu.", "error"));
+  }, [isSuperAdmin, showToast]);
+
+  const handleApproveRequest = async (req: AdminRequest) => {
+    setBusyRequestId(req.id);
+    if (await approveAdminRequest(req.id, req.name)) {
+      setRequests((prev) => prev.filter((r) => r.id !== req.id));
+    }
+    setBusyRequestId(null);
+  };
+
+  const handleRejectRequest = async (req: AdminRequest) => {
+    const reason = window.prompt(`Lý do từ chối yêu cầu của ${req.name} (có thể bỏ trống):`);
+    if (reason === null) return;
+    setBusyRequestId(req.id);
+    try {
+      const { emailSent } = await api.rejectAdminRequest(req.id, reason.trim() || undefined);
+      setRequests((prev) => prev.filter((r) => r.id !== req.id));
+      showToast(
+        emailSent ? `Đã từ chối yêu cầu của ${req.name} và gửi email thông báo.` : `Đã từ chối yêu cầu của ${req.name}. Chưa gửi được email.`,
+        emailSent ? "info" : "warning"
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Không từ chối được yêu cầu.", "error");
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
+
   const [tab, setTab] = useState<SettingsTab>("profile");
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
   // Tab 1 Profile form state
-  const [name, setName] = useState(currentAdmin?.name || "Minh Hoàng");
-  const [email, setEmail] = useState(currentAdmin?.email || "admin@kmfashion.vn");
-  const [phone, setPhone] = useState(currentAdmin?.phone || "0908 123 456");
-  const [avatarUrl, setAvatarUrl] = useState(
-    currentAdmin?.avatar ||
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuDDkVgSkSJJfnkBZouCGMbu_sLcqNbyGk-UOA_cOu6gVx5IxyFG89SQn-n5BE_sDnL_RQiVG3n14HqLHghkYHlE0rPVfUhi5c8TgP3WaaC26F0CcQfy9d26s0SuS8_I1G7MbdphqaiIHvl6jGVMAsvbxN2LASvbNWbyLBHct9vRKv3KhjqJZr6B9oyNBMTDhbSL6iY_gEDoq768V1RNmxejZPdeRA2AbCTuRaQAcW4dOrDDYjfmQCV9gA"
-  );
+  const [name, setName] = useState(currentAdmin?.name || "");
+  const [email, setEmail] = useState(currentAdmin?.email || "");
+  const [phone, setPhone] = useState(currentAdmin?.phone || "");
+  const [avatarUrl, setAvatarUrl] = useState(currentAdmin?.avatar || "");
 
   // Tab 2 Password form state
   const [currPass, setCurrPass] = useState("");
@@ -41,6 +78,7 @@ export const AdminSettingsView: React.FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newAdminName, setNewAdminName] = useState("");
   const [newAdminEmail, setNewAdminEmail] = useState("");
+  const [newAdminPhone, setNewAdminPhone] = useState("");
   const [newAdminRole, setNewAdminRole] = useState("Stylist & Tư vấn VIP");
   const [newAdminBranch, setNewAdminBranch] = useState("Hà Nội Flagship Atelier");
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
@@ -73,8 +111,8 @@ export const AdminSettingsView: React.FC = () => {
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     updateCurrentAdminProfile({
-      name: name.trim() || "Minh Hoàng",
-      email: email.trim() || "admin@kmfashion.vn",
+      name: name.trim() || currentAdmin?.name || "",
+      email: email.trim() || currentAdmin?.email || "",
       phone: phone.trim(),
       avatar: avatarUrl,
     });
@@ -105,13 +143,18 @@ export const AdminSettingsView: React.FC = () => {
 
   const handleAddAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAdminName.trim() || !newAdminEmail.trim()) {
-      showToast("Vui lòng nhập họ tên và email công vụ của quản trị viên.", "warning");
+    if (!newAdminName.trim() || !newAdminEmail.trim() || !newAdminPhone.trim()) {
+      showToast("Vui lòng nhập họ tên, email và số điện thoại của quản trị viên.", "warning");
+      return;
+    }
+    if (!/^(0|\+84)\d{9,10}$/.test(newAdminPhone.replace(/[\s.-]/g, ""))) {
+      showToast("Số điện thoại không hợp lệ (VD: 0908123456).", "warning");
       return;
     }
     const result = await addAdminUser({
       name: newAdminName.trim(),
       email: newAdminEmail.trim(),
+      phone: newAdminPhone.replace(/[\s.-]/g, ""),
       roleLabel: newAdminRole,
       branch: newAdminBranch,
     });
@@ -119,6 +162,7 @@ export const AdminSettingsView: React.FC = () => {
     setInviteUrl(result.inviteUrl || null);
     setNewAdminName("");
     setNewAdminEmail("");
+    setNewAdminPhone("");
     setIsAddModalOpen(false);
   };
 
@@ -150,26 +194,6 @@ export const AdminSettingsView: React.FC = () => {
           <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight font-light">
             Hồ Sơ &amp; Quản Lý Quản Trị Viên
           </h1>
-          <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">
-            Quản lý danh tính số, chính sách bảo mật và phân quyền kiểm soát vận hành nội bộ theo tiêu chuẩn K&amp;M Atelier.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-space-md bg-surface-container-lowest p-space-md rounded-lg shadow-sm border border-outline-variant/15">
-          <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-primary">
-            <span className="material-symbols-outlined text-[22px]">verified_user</span>
-          </div>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-space-xs">
-              <span className="font-label-sm text-label-sm text-on-surface uppercase tracking-wider font-semibold">
-                Cấp bảo mật: 98/100
-              </span>
-              <span className="w-2 h-2 rounded-full bg-surface-tint" />
-            </div>
-            <span className="font-caption text-caption text-on-surface-variant">
-              Xác thực 2 bước (2FA) đang kích hoạt
-            </span>
-          </div>
         </div>
       </div>
 
@@ -208,6 +232,7 @@ export const AdminSettingsView: React.FC = () => {
             )}
           </button>
 
+          {isSuperAdmin && (
           <button
             type="button"
             onClick={() => setTab("team")}
@@ -226,6 +251,7 @@ export const AdminSettingsView: React.FC = () => {
               <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary" />
             )}
           </button>
+          )}
         </div>
 
         {/* TAB 1: PROFILE */}
@@ -237,11 +263,17 @@ export const AdminSettingsView: React.FC = () => {
                 <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-b from-primary/15 to-transparent" />
                 <div className="relative z-10 mb-space-md">
                   <div className="w-32 h-32 rounded-full overflow-hidden shadow-md bg-surface-container-lowest p-1">
-                    <SafeImage
-                      src={avatarUrl}
-                      alt={name}
-                      className="w-full h-full object-cover rounded-full"
-                    />
+                    {avatarUrl ? (
+                      <SafeImage
+                        src={avatarUrl}
+                        alt={name}
+                        className="w-full h-full object-cover rounded-full"
+                      />
+                    ) : (
+                      <div className="w-full h-full rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center">
+                        <span className="material-symbols-outlined text-[56px]">person</span>
+                      </div>
+                    )}
                   </div>
                   <input
                     ref={avatarInputRef}
@@ -262,33 +294,30 @@ export const AdminSettingsView: React.FC = () => {
                 <div className="z-10 flex flex-col items-center gap-space-xs">
                   <div className="inline-flex items-center gap-space-xs bg-primary text-on-primary px-space-sm py-0.5 rounded font-label-sm text-label-sm tracking-wider uppercase">
                     <span className="material-symbols-outlined text-[14px]">stars</span>
-                    <span>Super Admin / Quản trị cấp cao</span>
+                    <span>{currentAdmin?.roleBadge || currentAdmin?.roleTitle}</span>
                   </div>
                   <h3 className="font-headline-sm text-headline-sm text-on-surface mt-space-xs">
                     {name}
                   </h3>
-                  <span className="font-caption text-caption text-on-surface-variant tracking-wider uppercase">
-                    Giám Đốc Sáng Tạo &amp; Vận Hành
-                  </span>
                 </div>
 
                 <div className="w-full mt-space-lg bg-surface-container-lowest/70 rounded-lg p-space-md flex flex-col gap-space-sm text-left">
                   <div className="flex items-center justify-between text-body-sm">
                     <span className="text-on-surface-variant">Mã định danh (UUID):</span>
                     <span className="font-mono text-on-surface font-medium">
-                      {currentAdmin?.uuid || "ADM-7701-HQ"}
+                      {currentAdmin?.uuid || "-"}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-body-sm">
                     <span className="text-on-surface-variant">Chi nhánh chính:</span>
                     <span className="text-on-surface font-medium">
-                      {currentAdmin?.branch || "Hà Nội Flagship Atelier"}
+                      {currentAdmin?.branch || "-"}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-body-sm">
                     <span className="text-on-surface-variant">Ngày khởi tạo:</span>
                     <span className="text-on-surface font-medium">
-                      {currentAdmin?.joinedAt || "15/01/2023"}
+                      {currentAdmin?.joinedAt || "-"}
                     </span>
                   </div>
                 </div>
@@ -309,9 +338,6 @@ export const AdminSettingsView: React.FC = () => {
                   <h2 className="font-title-md text-title-md text-on-surface font-semibold uppercase tracking-wider">
                     Thông Tin Định Danh Quản Trị
                   </h2>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    Thông tin dùng để hiển thị trên nhật ký giao dịch, phê duyệt đơn hàng bán sỉ và xuất hoá đơn atelier.
-                  </p>
                 </div>
 
                 <form className="flex flex-col gap-space-md" onSubmit={handleSaveProfile}>
@@ -338,10 +364,6 @@ export const AdminSettingsView: React.FC = () => {
                         <label className="font-label-md text-label-md text-on-surface font-medium">
                           Email đăng nhập <span className="text-error">*</span>
                         </label>
-                        <span className="inline-flex items-center gap-1 font-caption text-caption text-surface-tint font-semibold bg-surface-tint/10 px-space-xs py-0.5 rounded">
-                          <span className="material-symbols-outlined text-[12px]">verified</span>
-                          Verified
-                        </span>
                       </div>
                       <div className="relative flex items-center">
                         <span className="material-symbols-outlined absolute left-3 text-on-surface-variant text-[18px]">
@@ -385,8 +407,7 @@ export const AdminSettingsView: React.FC = () => {
                           type="text"
                           disabled
                           value={
-                            currentAdmin?.roleTitle ||
-                            "Chủ sở hữu hệ thống (Owner & Founder)"
+                            currentAdmin?.roleTitle || ""
                           }
                           className="w-full h-11 pl-10 pr-space-md bg-surface-container text-on-surface-variant font-body-md text-body-md rounded cursor-not-allowed opacity-80"
                         />
@@ -394,33 +415,14 @@ export const AdminSettingsView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="bg-surface-container-low p-space-md rounded-lg flex flex-col gap-space-sm mt-space-sm">
-                    <span className="font-label-md text-label-md text-on-surface font-semibold">
-                      Tùy chọn nhận cảnh báo Atelier
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
-                      <label className="flex items-center gap-space-sm cursor-pointer">
-                        <input type="checkbox" defaultChecked className="w-4 h-4 accent-primary rounded" />
-                        <span className="font-body-sm text-body-sm text-on-surface">
-                          Cảnh báo đơn đặt may Haute Couture mới
-                        </span>
-                      </label>
-                      <label className="flex items-center gap-space-sm cursor-pointer">
-                        <input type="checkbox" defaultChecked className="w-4 h-4 accent-primary rounded" />
-                        <span className="font-body-sm text-body-sm text-on-surface">
-                          Cảnh báo tồn kho vải dạ &amp; lụa tơ tằm thấp
-                        </span>
-                      </label>
-                    </div>
-                  </div>
 
                   <div className="flex items-center justify-end gap-space-md pt-space-md">
                     <button
                       type="button"
                       onClick={() => {
-                        setName(currentAdmin?.name || "Minh Hoàng");
-                        setEmail(currentAdmin?.email || "admin@kmfashion.vn");
-                        setPhone(currentAdmin?.phone || "0908 123 456");
+                        setName(currentAdmin?.name || "");
+                        setEmail(currentAdmin?.email || "");
+                        setPhone(currentAdmin?.phone || "");
                       }}
                       className="px-space-lg py-space-sm bg-transparent hover:bg-surface-container text-primary font-label-md text-label-md rounded transition-colors"
                     >
@@ -451,9 +453,6 @@ export const AdminSettingsView: React.FC = () => {
                 <h2 className="font-headline-sm text-headline-sm text-on-surface font-medium">
                   Bảo Vệ Mật Mã &amp; Quản Trị Quyền Hạn
                 </h2>
-                <p className="font-body-md text-body-md text-on-surface-variant">
-                  Để đảm bảo an toàn cho dữ liệu tài chính và tệp khách VIP của K&amp;M Fashion, mật khẩu quản trị viên được yêu cầu làm mới định kỳ mỗi 90 ngày.
-                </p>
               </div>
 
               <form
@@ -516,7 +515,7 @@ export const AdminSettingsView: React.FC = () => {
                         }`}
                       >
                         {strengthScore === 4
-                          ? "Mạnh (Đạt chuẩn mã hóa)"
+                          ? "Mạnh"
                           : strengthScore >= 2
                           ? "Trung bình"
                           : "Yếu"}
@@ -576,7 +575,7 @@ export const AdminSettingsView: React.FC = () => {
 
                 <div className="bg-surface-container-lowest p-space-md rounded flex flex-col gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
                   <span className="font-label-sm text-label-sm text-on-surface uppercase font-semibold">
-                    Quy tắc bắt buộc đối với Super Admin:
+                    Yêu cầu mật khẩu:
                   </span>
                   <ul className="flex flex-col gap-1 list-none pl-0">
                     <li
@@ -621,16 +620,13 @@ export const AdminSettingsView: React.FC = () => {
         )}
 
         {/* TAB 3: TEAM ADMINS */}
-        {tab === "team" && (
+        {tab === "team" && isSuperAdmin && (
           <div className="p-space-lg md:p-space-xl flex flex-col gap-space-lg">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
               <div className="flex flex-col">
                 <h2 className="font-title-md text-title-md text-on-surface font-semibold">
                   Danh Sách Thành Viên Quản Trị Viên
                 </h2>
-                <span className="font-body-sm text-body-sm text-on-surface-variant">
-                  Phân quyền chức năng, giám sát phiên làm việc và bảo vệ không gian Atelier.
-                </span>
               </div>
               <button
                 type="button"
@@ -675,7 +671,7 @@ export const AdminSettingsView: React.FC = () => {
                     Chờ xét duyệt bổ sung
                   </span>
                   <span className="font-headline-md text-headline-md text-secondary font-semibold">
-                    00
+                    {String(requests.length).padStart(2, "0")}
                   </span>
                 </div>
                 <div className="w-10 h-10 rounded-full bg-secondary/10 text-secondary flex items-center justify-center">
@@ -683,6 +679,55 @@ export const AdminSettingsView: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {isSuperAdmin && requests.length > 0 && (
+              <div className="rounded-lg shadow-sm bg-surface-container-lowest border border-secondary/30">
+                <div className="px-space-lg py-space-md border-b border-outline-variant/20 flex items-center gap-2">
+                  <span className="material-symbols-outlined text-secondary text-[20px]">pending_actions</span>
+                  <h3 className="font-title-md text-title-md text-on-surface font-semibold">
+                    Yêu cầu cấp tài khoản chờ xét duyệt
+                  </h3>
+                </div>
+                <ul className="divide-y divide-surface-container">
+                  {requests.map((req) => (
+                    <li
+                      key={req.id}
+                      data-testid="admin-request"
+                      className="px-space-lg py-space-md flex flex-col sm:flex-row sm:items-center gap-space-md"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <p className="font-label-md text-label-md text-on-surface font-semibold">{req.name}</p>
+                        <p className="font-caption text-caption text-on-surface-variant truncate">{req.email}{req.phone ? ` • ${req.phone}` : ""}</p>
+                      </div>
+                      <span className="inline-flex items-center px-space-sm py-0.5 rounded font-label-sm text-label-sm font-semibold bg-secondary-container/40 text-secondary">
+                        {req.roleBadge}
+                      </span>
+                      <span className="font-caption text-caption text-on-surface-variant">{req.createdAt}</span>
+                      <div className="flex gap-space-xs">
+                        <button
+                          type="button"
+                          disabled={busyRequestId === req.id}
+                          onClick={() => handleApproveRequest(req)}
+                          className="h-9 px-4 rounded bg-primary text-on-primary text-label-md font-medium flex items-center gap-1 disabled:opacity-60"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">check</span>
+                          Duyệt
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyRequestId === req.id}
+                          onClick={() => handleRejectRequest(req)}
+                          className="h-9 px-4 rounded border border-error text-error text-label-md font-medium flex items-center gap-1 hover:bg-error-container/40 disabled:opacity-60"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">close</span>
+                          Từ chối
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="overflow-x-auto rounded-lg shadow-sm bg-surface-container-lowest border border-outline-variant/20">
               <table className="w-full text-left border-collapse">
@@ -693,9 +738,6 @@ export const AdminSettingsView: React.FC = () => {
                     </th>
                     <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface">
                       Vai trò &amp; Chức vụ
-                    </th>
-                    <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface">
-                      Lần đăng nhập cuối
                     </th>
                     <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface">
                       Trạng thái
@@ -711,11 +753,17 @@ export const AdminSettingsView: React.FC = () => {
                       <td className="py-space-md px-space-lg">
                         <div className="flex items-center gap-space-md">
                           <div className="w-10 h-10 rounded-full overflow-hidden bg-surface-container shrink-0">
-                            <SafeImage
-                              src={adm.avatar}
-                              alt={adm.name}
-                              className="w-full h-full object-cover"
-                            />
+                            {adm.avatar ? (
+                              <SafeImage
+                                src={adm.avatar}
+                                alt={adm.name}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-on-surface-variant">
+                                <span className="material-symbols-outlined text-[22px]">person</span>
+                              </div>
+                            )}
                           </div>
                           <div className="flex flex-col min-w-0">
                             <span className="font-label-md text-label-md text-on-surface font-semibold flex items-center gap-1">
@@ -741,7 +789,7 @@ export const AdminSettingsView: React.FC = () => {
                           className={`inline-flex items-center gap-1 px-space-sm py-0.5 rounded font-label-sm text-label-sm font-semibold ${
                             adm.roleKey === "super_admin"
                               ? "bg-primary/10 text-primary"
-                              : adm.roleKey === "inventory"
+                              : adm.roleKey === "stylist"
                               ? "bg-tertiary-container/20 text-tertiary"
                               : "bg-secondary-container/40 text-secondary"
                           }`}
@@ -749,21 +797,11 @@ export const AdminSettingsView: React.FC = () => {
                           <span className="material-symbols-outlined text-[14px]">
                             {adm.roleKey === "super_admin"
                               ? "shield"
-                              : adm.roleKey === "inventory"
-                              ? "warehouse"
+                              : adm.roleKey === "stylist"
+                              ? "checkroom"
                               : "local_shipping"}
                           </span>
                           {adm.roleBadge}
-                        </span>
-                      </td>
-
-                      <td className="py-space-md px-space-md font-body-sm text-body-sm text-on-surface">
-                        <div className="flex items-center gap-1.5">
-                          {adm.online && <span className="w-2 h-2 rounded-full bg-surface-tint" />}
-                          <span>{adm.lastLogin}</span>
-                        </div>
-                        <span className="font-caption text-caption text-on-surface-variant">
-                          IP: {adm.ipAddress}
                         </span>
                       </td>
 
@@ -806,7 +844,7 @@ export const AdminSettingsView: React.FC = () => {
                             onClick={() =>
                               showToast(
                                 adm.isOwner
-                                  ? "Minh Hoàng là Super Admin cao nhất, không thể hạ quyền!"
+                                  ? `${adm.name} là chủ sở hữu hệ thống, không thể hạ quyền.`
                                   : `Quyền hiện tại của ${adm.name}: ${adm.roleTitle}`,
                                 "info"
                               )
@@ -895,6 +933,19 @@ export const AdminSettingsView: React.FC = () => {
               </div>
               <div className="space-y-1">
                 <label className="font-label-md text-label-md font-medium text-on-surface">
+                  Số điện thoại <span className="text-error">*</span>
+                </label>
+                <input
+                  type="tel"
+                  value={newAdminPhone}
+                  onChange={(e) => setNewAdminPhone(e.target.value)}
+                  placeholder="0908123456"
+                  required
+                  className="w-full h-10 px-3 rounded-lg bg-surface-container-low text-body-md text-on-surface focus:ring-1 focus:ring-primary outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-label-md text-label-md font-medium text-on-surface">
                   Vai trò phân quyền
                 </label>
                 <select
@@ -903,8 +954,7 @@ export const AdminSettingsView: React.FC = () => {
                   className="w-full h-10 px-3 rounded-lg bg-surface-container-low text-body-md text-on-surface focus:ring-1 focus:ring-primary outline-none"
                 >
                   <option value="Stylist & Tư vấn VIP">Stylist &amp; Tư vấn VIP</option>
-                  <option value="Quản lý kho & Vải">Quản lý kho &amp; Vải</option>
-                  <option value="Nhân viên đơn hàng">Nhân viên đơn hàng</option>
+                  <option value="Đơn hàng & Kho">Đơn hàng &amp; Kho</option>
                 </select>
               </div>
               <div className="space-y-1">

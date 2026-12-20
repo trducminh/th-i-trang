@@ -33,7 +33,7 @@ Activate: when the user wants Claude to work concisely, save context, and avoid 
 4. **Grep before Read**: find a symbol with Grep → Read the right region. Never Read blindly.
 5. **Parallel when independent**: Glob + Grep + Read that are independent → call in one message.
 6. **Use Agent (Explore) when > 3 queries**: wide search → delegate, don't do it yourself to avoid bloating context.
-7. **Cap 3 parallel subagents** unless the user requests otherwise.
+7. **Cap 4 parallel subagents** - see `skills/agents.md`.
 8. **No `cat`, `head`, `tail`, `ls -R`, `find`** in Bash — use Read/Glob/Grep.
 9. **No Bash echo to talk to the user** — output text directly.
 

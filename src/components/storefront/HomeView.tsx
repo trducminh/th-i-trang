@@ -315,7 +315,7 @@ export const HomeView: React.FC = () => {
                             <span
                               key={i}
                               className="material-symbols-outlined text-[14px]"
-                              style={{ fontVariationSettings: '"FILL" 1' }}
+                              style={{ fontVariationSettings: i < Math.round(product.rating) ? '"FILL" 1' : '"FILL" 0' }}
                             >
                               star
                             </span>
@@ -405,29 +405,10 @@ export const HomeView: React.FC = () => {
               PHONG CÁCH THỜI TRANG ĐẲNG CẤP &amp; BỀN VỮNG
             </h2>
             <p className="font-body-lg text-body-lg text-primary-fixed/85 leading-relaxed">
-              Mỗi thiết kế tại K&amp;M Fashion là kết tinh của hơn 18 giờ cắt
-              rập và hoàn thiện thủ công. Chúng tôi tôn trọng sự tự nhiên của
+              Chúng tôi tôn trọng sự tự nhiên của
               từng thớ vải Linen, Lụa tơ tằm Bảo Lộc để mang lại vẻ đẹp thanh
               lịch trường tồn theo thời gian.
             </p>
-            <div className="grid grid-cols-2 gap-4 pt-2">
-              <div className="p-4 rounded-lg bg-white/5 border border-white/10">
-                <div className="font-headline-md text-headline-md font-bold text-tertiary-fixed">
-                  100%
-                </div>
-                <div className="font-body-sm text-body-sm text-primary-fixed/80 mt-1">
-                  Chất liệu tự nhiên thân thiện làn da
-                </div>
-              </div>
-              <div className="p-4 rounded-lg bg-white/5 border border-white/10">
-                <div className="font-headline-md text-headline-md font-bold text-tertiary-fixed">
-                  50 chiếc
-                </div>
-                <div className="font-body-sm text-body-sm text-primary-fixed/80 mt-1">
-                  Giới hạn sản xuất mỗi mẫu thiết kế
-                </div>
-              </div>
-            </div>
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 type="button"
@@ -437,7 +418,7 @@ export const HomeView: React.FC = () => {
                 <span className="material-symbols-outlined text-[18px]">
                   auto_stories
                 </span>
-                <span>Mở Lookbook 2025</span>
+                <span>Mở Lookbook</span>
               </button>
               <button
                 type="button"

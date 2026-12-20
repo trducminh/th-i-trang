@@ -11,6 +11,7 @@ import {
   AdminUser,
   AppView,
   CartItem,
+  CategoryOption,
   CollectionCard,
   Coupon,
   CustomerProfile,
@@ -47,9 +48,13 @@ interface StoreContextValue {
   collections: CollectionCard[];
   lookSets: LookSet[];
   revenueMonths: RevenueMonth[];
+  categories: CategoryOption[];
+  addCategory: (name: string, group: "thoi-trang" | "phu-kien") => Promise<CategoryOption | null>;
+  addCollection: (title: string, season: string) => Promise<CollectionCard | null>;
 
   products: Product[];
   addProduct: (p: NewProductInput) => Promise<Product | null>;
+  addProducts: (items: NewProductInput[]) => Promise<Product[]>;
   updateProduct: (id: string, patch: Partial<Product>) => Promise<void>;
   deleteProducts: (ids: string[]) => Promise<void>;
 
@@ -72,6 +77,8 @@ interface StoreContextValue {
   cartCount: number;
   cartSubtotal: number;
   appliedCoupon: string | null;
+  /** true khi mã đang áp dụng do hệ thống tự chọn (mã giảm nhiều nhất) */
+  couponAuto: boolean;
   coupons: Coupon[];
   /** Mức giảm ("10%" hoặc "50.000 đ") và số tiền giảm thực tế của mã đang áp dụng */
   couponLabel: string;
@@ -94,7 +101,7 @@ interface StoreContextValue {
     city: string;
     note?: string;
     paymentMethod: PaymentMethod;
-  }) => Promise<{ order: Order; payToken?: string } | null>;
+  }) => Promise<{ order: Order } | null>;
   updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<Order | null>;
   confirmOrderPayment: (orderId: string) => Promise<Order | null>;
 
@@ -113,9 +120,11 @@ interface StoreContextValue {
   addAdminUser: (input: {
     name: string;
     email: string;
+    phone: string;
     roleLabel: string;
     branch: string;
   }) => Promise<{ inviteUrl?: string } | null>;
+  approveAdminRequest: (id: number, name: string) => Promise<boolean>;
   toggleAdminActive: (id: string) => Promise<void>;
   deleteAdminUser: (id: string) => Promise<void>;
 
@@ -152,6 +161,12 @@ const errMsg = (err: unknown) =>
   err instanceof Error ? err.message : "Không thể kết nối máy chủ.";
 
 const couponText = (c: Coupon) => (c.type === "amount" ? formatVND(c.amount) : `${c.percent}%`);
+const couponDiscountOf = (c: Coupon, subtotal: number) =>
+  subtotal < c.minOrder
+    ? 0
+    : c.type === "amount"
+      ? Math.min(c.amount, subtotal)
+      : Math.min(Math.round((subtotal * c.percent) / 100), c.maxDiscount ?? Number.POSITIVE_INFINITY);
 
 const CART_KEY = "km_cart_v1";
 const loadCart = (): CartItem[] => {
@@ -202,11 +217,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
   const [collections, setCollections] = useState<CollectionCard[]>([]);
   const [lookSets, setLookSets] = useState<LookSet[]>([]);
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [revenueMonths, setRevenueMonths] = useState<RevenueMonth[]>([]);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartItem[]>(loadCart);
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  // auto: tự chọn mã giảm nhiều nhất; manual: mã khách nhập; off: khách đã gỡ mã
+  const [couponMode, setCouponMode] = useState<"auto" | "manual" | "off">("auto");
+  const [chosenCoupon, setChosenCoupon] = useState<string | null>(null);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [wishlist, setWishlist] = useState<string[]>(loadGuestWishlist);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -254,6 +272,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       setHeroSlides(data.heroSlides);
       setCollections(data.collections);
       setLookSets(data.lookSets);
+      setCategories(data.categories ?? []);
       setRevenueMonths(data.revenueMonths);
       setCoupons(data.coupons);
       setCurrentAdmin((prev) =>
@@ -405,6 +424,46 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     [showToast]
   );
 
+  const addProducts = useCallback(
+    async (items: NewProductInput[]) => {
+      const { items: created } = await api.createProductsBulk(items);
+      setProducts((prev) => [...created, ...prev]);
+      showToast(`Đã nhập ${created.length} sản phẩm.`, "success");
+      return created;
+    },
+    [showToast]
+  );
+
+  const addCategory = useCallback(
+    async (name: string, group: "thoi-trang" | "phu-kien") => {
+      try {
+        const created = await api.addCategory(name, group);
+        setCategories((prev) => [...prev, created]);
+        showToast(`Đã thêm danh mục "${created.label}".`, "success");
+        return created;
+      } catch (err) {
+        showToast(errMsg(err), "error");
+        return null;
+      }
+    },
+    [showToast]
+  );
+
+  const addCollection = useCallback(
+    async (title: string, season: string) => {
+      try {
+        const created = await api.addCollection(title, season);
+        setCollections((prev) => [...prev, created]);
+        showToast(`Đã thêm bộ sưu tập "${created.title}".`, "success");
+        return created;
+      } catch (err) {
+        showToast(errMsg(err), "error");
+        return null;
+      }
+    },
+    [showToast]
+  );
+
   const updateProduct = useCallback(
     async (id: string, patch: Partial<Product>) => {
       try {
@@ -427,17 +486,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
             .filter((item) => !r.deletedIds.includes(item.id))
             .map((item) => (r.hiddenIds.includes(item.id) ? { ...item, active: false } : item))
         );
-        showToast(
-          r.hidden
-            ? `Đã xóa ${r.deleted} sản phẩm. ${r.hidden} sản phẩm đã có trong đơn hàng nên chỉ được ẩn.`
-            : `Đã xóa ${r.deleted} sản phẩm khỏi danh sách.`,
-          "success"
-        );
+        if (r.deleted) showToast(`Đã xóa ${r.deleted} sản phẩm khỏi danh sách.`, "success");
+        if (r.hidden) {
+          const names = products.filter((p) => r.hiddenIds.includes(p.id)).map((p) => p.name).join(", ");
+          showToast(
+            `Không thể xóa ${names || `${r.hidden} sản phẩm`} vì đã có khách mua. Sản phẩm đã được chuyển sang Tạm ẩn.`,
+            "warning"
+          );
+        }
       } catch (err) {
         showToast(errMsg(err), "error");
       }
     },
-    [showToast]
+    [showToast, products]
   );
 
   /* ---------- Cart (phía trình duyệt) ---------- */
@@ -608,7 +669,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         );
         return false;
       }
-      setAppliedCoupon(found.code);
+      setChosenCoupon(found.code);
+      setCouponMode("manual");
       showToast(
         `Đã áp dụng thành công mã ưu đãi ${found.code} (-${couponText(found)})`,
         "success"
@@ -619,7 +681,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const removeCouponCode = useCallback(() => {
-    setAppliedCoupon(null);
+    setChosenCoupon(null);
+    setCouponMode("off");
     showToast("Đã gỡ mã giảm giá.", "info");
   }, [showToast]);
 
@@ -650,17 +713,28 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     (sum, item) => sum + item.price * item.quantity,
     0
   );
-  const activeCoupon = coupons.find((c) => c.code === appliedCoupon) || null;
+  let bestCoupon: Coupon | null = null;
+  let bestDiscount = 0;
+  for (const c of coupons) {
+    const d = couponDiscountOf(c, cartSubtotal);
+    if (d > bestDiscount) {
+      bestCoupon = c;
+      bestDiscount = d;
+    }
+  }
+  const manualCoupon =
+    couponMode === "manual" ? coupons.find((c) => c.code === chosenCoupon) || null : null;
+  // Mã khách nhập không còn đủ điều kiện (giỏ thay đổi) -> quay về mã tốt nhất
+  const activeCoupon =
+    couponMode === "off"
+      ? null
+      : manualCoupon && couponDiscountOf(manualCoupon, cartSubtotal) > 0
+        ? manualCoupon
+        : bestCoupon;
+  const appliedCoupon = activeCoupon?.code ?? null;
+  const couponAuto = !!activeCoupon && activeCoupon !== manualCoupon;
   const couponLabel = activeCoupon ? couponText(activeCoupon) : "";
-  const couponDiscount =
-    !activeCoupon || cartSubtotal < activeCoupon.minOrder
-      ? 0
-      : activeCoupon.type === "amount"
-        ? Math.min(activeCoupon.amount, cartSubtotal)
-        : Math.min(
-            Math.round((cartSubtotal * activeCoupon.percent) / 100),
-            activeCoupon.maxDiscount ?? Number.POSITIVE_INFINITY
-          );
+  const couponDiscount = activeCoupon ? couponDiscountOf(activeCoupon, cartSubtotal) : 0;
 
   /* ---------- Orders (MySQL) ---------- */
 
@@ -675,7 +749,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       paymentMethod: PaymentMethod;
     }) => {
       try {
-        const { order, products: freshProducts, payToken } = await api.createOrder({
+        const { order, products: freshProducts } = await api.createOrder({
           ...input,
           coupon: couponDiscount > 0 ? appliedCoupon : null,
           items: cart.map((c) => ({
@@ -687,12 +761,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
           })),
         });
         if (currentAdmin) setOrders((prev) => [order, ...prev]);
-        if (customer) setCustomerOrders((prev) => [order, ...prev]);
+        if (customer) {
+          setCustomerOrders((prev) => [order, ...prev]);
+          api.me().then(({ customer: c }) => c && setCustomer(c.profile)).catch(() => undefined);
+        }
         setProducts(freshProducts);
         setCart([]);
-        setAppliedCoupon(null);
+        setChosenCoupon(null);
+        setCouponMode("auto");
         showToast(`Đặt hàng ${order.id} thành công!`, "success");
-        return { order, payToken };
+        return { order };
       } catch (err) {
         showToast(errMsg(err), "error");
         return null;
@@ -847,7 +925,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         const admin = await api.loginAdmin(email, password);
         setCurrentAdmin(admin);
         await reloadData();
-        navigate(admin.roleKey === "inventory" ? "admin-products" : "admin-dashboard");
+        navigate("admin-dashboard");
         showToast(`Đăng nhập thành công vào K&M Admin Portal (${admin.name})!`, "success");
         return true;
       } catch (err) {
@@ -895,15 +973,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const addAdminUser = useCallback(
-    async (input: { name: string; email: string; roleLabel: string; branch: string }) => {
+    async (input: { name: string; email: string; phone: string; roleLabel: string; branch: string }) => {
       try {
         const { admin: created, emailSent, inviteUrl } = await api.createAdmin({
           name: input.name,
           email: input.email,
+          phone: input.phone,
           roleTitle: input.roleLabel,
           roleBadge: input.roleLabel.split("(")[0].trim(),
           branch: input.branch,
-          avatar: admins.find((a) => !a.isOwner)?.avatar || admins[0]?.avatar || "",
+          avatar: "",
         });
         setAdmins((prev) => [...prev, created]);
         showToast(
@@ -919,6 +998,26 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     },
     [admins, showToast]
+  );
+
+  const approveAdminRequest = useCallback(
+    async (id: number, name: string) => {
+      try {
+        const { admin: created, emailSent } = await api.approveAdminRequest(id);
+        setAdmins((prev) => [...prev, created]);
+        showToast(
+          emailSent
+            ? `Đã duyệt và tạo tài khoản cho ${name}. Đã gửi email thông báo.`
+            : `Đã duyệt và tạo tài khoản cho ${name}. Chưa gửi được email, hãy báo cho người này.`,
+          emailSent ? "success" : "warning"
+        );
+        return true;
+      } catch (err) {
+        showToast(errMsg(err), "error");
+        return false;
+      }
+    },
+    [showToast]
   );
 
   const toggleAdminActive = useCallback(
@@ -972,8 +1071,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         collections,
         lookSets,
         revenueMonths,
+        categories,
+        addCategory,
+        addCollection,
         products,
         addProduct,
+        addProducts,
         updateProduct,
         deleteProducts,
         cart,
@@ -986,6 +1089,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         cartCount,
         cartSubtotal,
         appliedCoupon,
+        couponAuto,
         coupons,
         couponLabel,
         couponDiscount,
@@ -1012,6 +1116,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         updateCurrentAdminProfile,
         changeAdminPassword,
         addAdminUser,
+        approveAdminRequest,
         toggleAdminActive,
         deleteAdminUser,
         isCartDrawerOpen,

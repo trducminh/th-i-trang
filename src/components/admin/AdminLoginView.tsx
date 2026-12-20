@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { useStore } from "../../context/StoreContext";
+import { api } from "../../api";
+import type { AdminRequest } from "../../types";
 
 export const AdminLoginView: React.FC = () => {
   const { navigate, loginAdmin, showToast } = useStore();
@@ -11,8 +13,10 @@ export const AdminLoginView: React.FC = () => {
 
   const [regName, setRegName] = useState("");
   const [regEmail, setRegEmail] = useState("");
-  const [regRole, setRegRole] = useState("admin");
+  const [regPhone, setRegPhone] = useState("");
+  const [regRole, setRegRole] = useState<AdminRequest["roleKey"]>("stylist");
   const [regPassword, setRegPassword] = useState("");
+  const [regSending, setRegSending] = useState(false);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,17 +27,43 @@ export const AdminLoginView: React.FC = () => {
     loginAdmin(email.trim(), password);
   };
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!regName.trim() || !regEmail.trim() || !regPassword) {
+    if (!regName.trim() || !regEmail.trim() || !regPhone.trim() || !regPassword) {
       showToast("Vui lòng điền đầy đủ thông tin yêu cầu cấp tài khoản.", "warning");
       return;
     }
-    showToast(
-      `Đã gửi yêu cầu cấp quyền (${regRole}) cho nhân sự ${regName.trim()} tới Ban Quản trị.`,
-      "success"
-    );
-    setTab("login");
+    if (!/^(0|\+84)\d{9,10}$/.test(regPhone.replace(/[\s.-]/g, ""))) {
+      showToast("Số điện thoại không hợp lệ (VD: 0908123456).", "warning");
+      return;
+    }
+    if (regPassword.length < 8) {
+      showToast("Mật khẩu cần tối thiểu 8 ký tự.", "warning");
+      return;
+    }
+    setRegSending(true);
+    try {
+      await api.requestAdminAccount({
+        name: regName.trim(),
+        email: regEmail.trim(),
+        phone: regPhone.replace(/[\s.-]/g, ""),
+        roleKey: regRole,
+        password: regPassword,
+      });
+      showToast(
+        `Đã gửi yêu cầu tới Super Admin. Kết quả xét duyệt sẽ được gửi về ${regEmail.trim()}.`,
+        "success"
+      );
+      setRegName("");
+      setRegEmail("");
+      setRegPhone("");
+      setRegPassword("");
+      setTab("login");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Không gửi được yêu cầu.", "error");
+    } finally {
+      setRegSending(false);
+    }
   };
 
   return (
@@ -121,7 +151,7 @@ export const AdminLoginView: React.FC = () => {
               <form className="space-y-5" onSubmit={handleLogin}>
                 <div className="space-y-1.5">
                   <label className="block font-label-md text-label-md text-on-surface">
-                    Email hoặc Tên đăng nhập <span className="text-error">*</span>
+                    Email <span className="text-error">*</span>
                   </label>
                   <div className="relative flex items-center">
                     <span className="material-symbols-outlined absolute left-3.5 text-outline text-[18px] pointer-events-none">
@@ -131,7 +161,7 @@ export const AdminLoginView: React.FC = () => {
                       type="text"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Nhập email hoặc tên đăng nhập quản trị..."
+                      placeholder="Nhập email quản trị..."
                       required
                       className="w-full h-11 pl-10 pr-3.5 bg-surface-container-low rounded-lg text-body-md text-on-surface placeholder:text-outline/70 focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary-container outline-none transition-all"
                     />
@@ -167,15 +197,7 @@ export const AdminLoginView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-1 font-body-sm text-body-sm">
-                  <label className="flex items-center gap-2 cursor-pointer select-none text-on-surface-variant hover:text-on-surface">
-                    <input
-                      type="checkbox"
-                      defaultChecked
-                      className="w-4 h-4 rounded text-primary-container accent-primary-container cursor-pointer"
-                    />
-                    <span>Ghi nhớ đăng nhập</span>
-                  </label>
+                <div className="flex items-center justify-end pt-1 font-body-sm text-body-sm">
                   <button
                     type="button"
                     onClick={() =>
@@ -238,6 +260,24 @@ export const AdminLoginView: React.FC = () => {
                 </div>
                 <div className="space-y-1.5">
                   <label className="block font-label-md text-label-md text-on-surface">
+                    Số điện thoại <span className="text-error">*</span>
+                  </label>
+                  <div className="relative flex items-center">
+                    <span className="material-symbols-outlined absolute left-3.5 text-outline text-[18px] pointer-events-none">
+                      call
+                    </span>
+                    <input
+                      type="tel"
+                      value={regPhone}
+                      onChange={(e) => setRegPhone(e.target.value)}
+                      placeholder="0908123456"
+                      required
+                      className="w-full h-11 pl-10 pr-3.5 bg-surface-container-low rounded-lg text-body-md text-on-surface focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary-container outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block font-label-md text-label-md text-on-surface">
                     Bộ phận &amp; Vai trò đề xuất <span className="text-error">*</span>
                   </label>
                   <div className="relative flex items-center">
@@ -246,18 +286,11 @@ export const AdminLoginView: React.FC = () => {
                     </span>
                     <select
                       value={regRole}
-                      onChange={(e) => setRegRole(e.target.value)}
+                      onChange={(e) => setRegRole(e.target.value as AdminRequest["roleKey"])}
                       className="w-full h-11 pl-10 pr-8 bg-surface-container-low rounded-lg text-body-md text-on-surface focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary-container outline-none appearance-none cursor-pointer"
                     >
-                      <option value="Quản trị viên hệ thống (Admin)">
-                        Quản trị viên hệ thống (Admin)
-                      </option>
-                      <option value="Quản lý cửa hàng (Store Manager)">
-                        Quản lý cửa hàng (Store Manager)
-                      </option>
-                      <option value="Nhân viên kho vận & Đơn hàng">
-                        Nhân viên kho vận &amp; Đơn hàng
-                      </option>
+                      <option value="stylist">Tư vấn viên phong cách (Stylist)</option>
+                      <option value="orders">Nhân viên quản lý đơn hàng &amp; Kho</option>
                     </select>
                     <span className="material-symbols-outlined absolute right-3 text-outline text-[18px] pointer-events-none">
                       expand_more
@@ -285,9 +318,10 @@ export const AdminLoginView: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="w-full h-11 mt-2 bg-primary-container text-on-primary font-title-md text-title-md rounded-lg flex items-center justify-center gap-2 hover:bg-primary transition-all shadow-sm font-medium"
+                  disabled={regSending}
+                  className="w-full h-11 mt-2 bg-primary-container text-on-primary font-title-md text-title-md rounded-lg flex items-center justify-center gap-2 hover:bg-primary transition-all shadow-sm font-medium disabled:opacity-60"
                 >
-                  <span>Gửi yêu cầu tài khoản</span>
+                  <span>{regSending ? "Đang gửi..." : "Gửi yêu cầu tài khoản"}</span>
                   <span className="material-symbols-outlined text-[18px]">person_add</span>
                 </button>
               </form>

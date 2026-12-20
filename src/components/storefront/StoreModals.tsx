@@ -170,17 +170,11 @@ export const StoreModals: React.FC = () => {
         <div className="p-space-md border-t border-outline-variant/30 bg-surface-container-low/40 space-y-3">
           <div className="flex justify-between items-center">
             <span className="font-body-md text-body-md text-on-surface-variant">
-              Tổng thanh toán:
+              Tạm tính:
             </span>
             <span className="font-headline-sm text-headline-sm font-bold text-primary tabular-nums">
               {formatVND(cartSubtotal)}
             </span>
-          </div>
-          <div className="text-caption font-caption text-outline flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px] text-primary">
-              verified
-            </span>
-            Miễn phí may chỉnh sửa số đo &amp; giao hàng toàn quốc
           </div>
           <div className="grid grid-cols-2 gap-2 pt-1">
             <button
@@ -311,7 +305,7 @@ export const StoreModals: React.FC = () => {
                 required
                 value={authEmail}
                 onChange={(e) => setAuthEmail(e.target.value)}
-                placeholder="Email hoặc số điện thoại"
+                placeholder="Email"
                 className="w-full px-3 py-2 border border-outline-variant rounded text-body-sm outline-none focus:border-primary"
               />
               <input
@@ -376,7 +370,7 @@ export const StoreModals: React.FC = () => {
             </button>
             <div className="mb-4">
               <span className="font-caption text-caption uppercase text-primary font-bold tracking-wider">
-                LOOKBOOK XUÂN HÈ 2025
+                LOOKBOOK
               </span>
               <h3 className="font-headline-md text-headline-md font-light text-on-surface">
                 Bản Giao Hưởng Vải Mộc &amp; Phom Dáng Á Đông
@@ -390,7 +384,7 @@ export const StoreModals: React.FC = () => {
                   className="w-full aspect-[3/4] object-cover rounded shadow-sm"
                 />
                 <p className="font-body-sm text-body-sm text-on-surface font-medium">
-                  Look 01: Áo Blazer Linen Xanh Rêu &amp; Quần Suông Ivory
+                  {lookSets[0]?.title}
                 </p>
               </div>
               <div className="space-y-2">
@@ -400,7 +394,7 @@ export const StoreModals: React.FC = () => {
                   className="w-full aspect-[3/4] object-cover rounded shadow-sm"
                 />
                 <p className="font-body-sm text-body-sm text-on-surface font-medium">
-                  Look 02: Đầm Lụa Midi Cổ Yếm Nhuộm Trầm Tự Nhiên
+                  {lookSets[2]?.title}
                 </p>
               </div>
             </div>

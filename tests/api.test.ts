@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { RowDataPacket } from "mysql2/promise";
 import { createApiApp } from "../server/app";
 import { pool } from "../server/db";
-import { signResetToken } from "../server/auth";
+import { signResetToken, verifyPassword } from "../server/auth";
 import { TEST_ADMIN_PASSWORD, TEST_CUSTOMER_PASSWORD } from "./credentials";
 
 const app = createApiApp();
@@ -24,6 +24,15 @@ async function login(kind: "admins" | "customers", email: string, password: stri
   const res = await agent.post(`/api/${kind}/login`).send({ email, password });
   expect(res.status, JSON.stringify(res.body)).toBe(200);
   return agent;
+}
+
+/** Đặt hàng giờ hoàn thành ngay; đưa đơn về Chờ xác nhận để kiểm tra luồng trạng thái (đơn cũ). */
+async function pendingOrder(agent: request.Agent, body: Record<string, unknown>) {
+  const res = await agent.post("/api/orders").send(body);
+  expect(res.status, JSON.stringify(res.body)).toBe(201);
+  await q("UPDATE don_hang SET trang_thai_don_hang='Cho xac nhan' WHERE ma_don_hang=?", [res.body.order.id]);
+  await q("UPDATE thanh_toan SET trang_thai='Cho thanh toan', thoi_gian_thanh_toan=NULL WHERE ma_don_hang=?", [res.body.order.id]);
+  return res.body.order.id as string;
 }
 
 const shipping = {
@@ -76,12 +85,11 @@ describe("nền tảng", () => {
     expect(res.body.orders.length).toBeGreaterThan(0);
     expect(res.body.admins.length).toBe(4);
   });
-  it("bootstrap chỉ trả đơn hàng cho vai trò được xem đơn", async () => {
-    expect((await ordersAdmin.get("/api/bootstrap")).body.orders.length).toBeGreaterThan(0);
-    for (const agent of [inventoryAdmin, stylistAdmin]) {
+  it("bootstrap trả đơn hàng cho nhân viên đơn hàng & kho và tư vấn viên", async () => {
+    for (const agent of [ordersAdmin, inventoryAdmin, stylistAdmin]) {
       const { body } = await agent.get("/api/bootstrap");
-      expect(body.orders).toEqual([]);
-      expect(body.admins.length).toBe(4);
+      expect(body.orders.length).toBeGreaterThan(0);
+      expect(body.admins.length).toBe(1);
     }
   });
 });
@@ -133,16 +141,21 @@ describe("xác thực và phân quyền", () => {
     const res = await anon().patch("/api/orders/%23ORD-8901/status").send({ status: "Đã hủy" });
     expect(res.status).toBe(401);
   });
-  it("quyền stylist không được thêm sản phẩm / xem đơn", async () => {
+  it("tư vấn viên chỉ xem đơn và sản phẩm, không được thay đổi", async () => {
+    expect((await stylistAdmin.get("/api/orders")).status).toBe(200);
     expect((await stylistAdmin.post("/api/products").send({ name: "x", sku: "x", price: 1, image: "x" })).status).toBe(403);
-    expect((await stylistAdmin.get("/api/orders")).status).toBe(403);
+    expect((await stylistAdmin.patch("/api/products/P01").send({ price: 1 })).status).toBe(403);
+    expect((await stylistAdmin.patch("/api/orders/%23ORD-8901/status").send({ status: "Đã hủy" })).status).toBe(403);
+    expect((await stylistAdmin.patch("/api/orders/%23ORD-8901/payment").send({})).status).toBe(403);
   });
-  it("quyền kho không được xem đơn, quyền đơn không được sửa sản phẩm", async () => {
-    expect((await inventoryAdmin.get("/api/orders")).status).toBe(403);
-    expect((await ordersAdmin.patch("/api/products/P01").send({ price: 1 })).status).toBe(403);
+  it("vai trò kho cũ đã gộp vào nhân viên đơn hàng & kho", async () => {
+    for (const agent of [ordersAdmin, inventoryAdmin]) {
+      expect((await agent.get("/api/orders")).status).toBe(200);
+      expect((await agent.get("/api/products/check-sku?sku=KHONG-CO")).status).toBe(200);
+    }
   });
   it("tài khoản bị khóa không đăng nhập được", async () => {
-    const created = await superAdmin.post("/api/admins").send({ name: "Tạm", email: "tam@kmfashion.vn", roleKey: "orders" });
+    const created = await superAdmin.post("/api/admins").send({ name: "Tạm", email: "tam@kmfashion.vn", phone: "0901234569", roleKey: "orders" });
     expect(created.status).toBe(201);
     const id = created.body.admin.id;
     expect((await anon().post("/api/admins/login").send({ email: "tam@kmfashion.vn", password: TEST_ADMIN_PASSWORD })).status).toBe(401);
@@ -157,7 +170,7 @@ describe("xác thực và phân quyền", () => {
     expect((await superAdmin.delete(`/api/admins/${id}`)).status).toBe(200);
   });
   it("khóa, đổi vai trò, xóa admin có hiệu lực ngay với cookie đang dùng", async () => {
-    const created = await superAdmin.post("/api/admins").send({ name: "Phiên", email: "phien@kmfashion.vn", roleKey: "orders" });
+    const created = await superAdmin.post("/api/admins").send({ name: "Phiên", email: "phien@kmfashion.vn", phone: "0901234570", roleKey: "orders" });
     const id = created.body.admin.id;
     const token = new URL(created.body.inviteUrl).searchParams.get("token");
     // IP riêng để không dùng chung giới hạn số lần đăng nhập với các bài khác
@@ -170,8 +183,8 @@ describe("xác thực và phân quyền", () => {
     }
     expect((await agent.get("/api/orders")).status).toBe(200);
 
-    await q("UPDATE tai_khoan_quan_tri SET vai_tro = 'Quan ly kho' WHERE ma_quan_tri = ?", [id]);
-    expect((await agent.get("/api/orders")).status).toBe(403);
+    await q("UPDATE tai_khoan_quan_tri SET vai_tro = 'Tu van vien' WHERE ma_quan_tri = ?", [id]);
+    expect((await agent.post("/api/products").send({ name: "x", sku: "x", price: 1, image: "x" })).status).toBe(403);
 
     await superAdmin.patch(`/api/admins/${id}`).send({ active: false });
     const locked = await agent.get("/api/bootstrap");
@@ -222,7 +235,7 @@ describe("đặt hàng", () => {
     expect(res.body.order.subtotal).toBe(2_500_000);
     expect(res.body.order.shippingFee).toBe(0);
     expect(res.body.order.total).toBe(2_500_000);
-    expect(res.body.order.status).toBe("Chờ xác nhận");
+    expect(res.body.order.status).toBe("Hoàn thành");
     expect(await stockOf(1, "M", "Đen Huyền")).toBe(before - 2);
   });
   it("phí ship 45.000đ khi dưới 1 triệu", async () => {
@@ -234,6 +247,7 @@ describe("đặt hàng", () => {
   });
   it("chặn vượt tồn kho và giữ nguyên kho (rollback)", async () => {
     const before = await stockOf(3, "L", "Be Kem");
+    const beforeP01 = await stockOf(1, "S", "Đen Huyền");
     const res = await customer.post("/api/orders").send({
       ...shipping,
       items: [
@@ -243,7 +257,7 @@ describe("đặt hàng", () => {
     });
     expect(res.status).toBe(409);
     expect(await stockOf(3, "L", "Be Kem")).toBe(before);
-    expect(await stockOf(1, "S", "Đen Huyền")).toBe(4);
+    expect(await stockOf(1, "S", "Đen Huyền")).toBe(beforeP01);
   });
   it("kiểm tra số điện thoại, email", async () => {
     const items = [{ productId: "P01", size: "M", colorName: "Đen Huyền", quantity: 1 }];
@@ -278,11 +292,10 @@ describe("đặt hàng", () => {
 describe("luồng trạng thái, hoàn kho, tích điểm", () => {
   let orderId: string;
   beforeAll(async () => {
-    const res = await customer.post("/api/orders").send({
+    orderId = await pendingOrder(customer, {
       ...shipping,
       items: [{ productId: "P01", size: "S", colorName: "Be Kem Linen", quantity: 1 }],
     });
-    orderId = res.body.order.id;
   });
   const enc = (id: string) => encodeURIComponent(id);
 
@@ -290,41 +303,51 @@ describe("luồng trạng thái, hoàn kho, tích điểm", () => {
     const res = await ordersAdmin.patch(`/api/orders/${enc(orderId)}/status`).send({ status: "Hoàn thành" });
     expect(res.status).toBe(409);
   });
-  it("hoàn thành đơn cộng điểm, cập nhật đã bán", async () => {
+  it("đặt hàng xong là hoàn thành: cộng điểm, cập nhật đã bán", async () => {
     const [{ diem_tich_luy: before }] = await q("SELECT diem_tich_luy FROM khach_hang WHERE ma_khach_hang='KH001'");
     const soldBefore = (await anon().get("/api/bootstrap")).body.products.find((p: any) => p.id === "P01").soldCount;
-    expect((await ordersAdmin.patch(`/api/orders/${enc(orderId)}/status`).send({ status: "Đang giao hàng" })).status).toBe(200);
-    const done = await ordersAdmin.patch(`/api/orders/${enc(orderId)}/status`).send({ status: "Hoàn thành" });
-    expect(done.body.status).toBe("Hoàn thành");
-    expect(done.body.paymentStatus).toBe("Đã thanh toán");
+    const res = await customer.post("/api/orders").send({
+      ...shipping,
+      items: [{ productId: "P01", size: "S", colorName: "Be Kem Linen", quantity: 1 }],
+    });
+    expect(res.body.order.status).toBe("Hoàn thành");
+    expect(res.body.order.paymentStatus).toBe("Đã thanh toán");
     const [{ diem_tich_luy: after }] = await q("SELECT diem_tich_luy FROM khach_hang WHERE ma_khach_hang='KH001'");
     expect(after).toBe(before + 125);
     const soldAfter = (await anon().get("/api/bootstrap")).body.products.find((p: any) => p.id === "P01").soldCount;
     expect(soldAfter).toBe(soldBefore + 1);
-    expect((await ordersAdmin.patch(`/api/orders/${enc(orderId)}/status`).send({ status: "Đã hủy" })).status).toBe(409);
+    expect((await ordersAdmin.patch(`/api/orders/${enc(res.body.order.id)}/status`).send({ status: "Đã hủy" })).status).toBe(409);
+  });
+  it("đơn cũ Chờ xác nhận vẫn đi được tới Hoàn thành", async () => {
+    expect((await ordersAdmin.patch(`/api/orders/${enc(orderId)}/status`).send({ status: "Đang giao hàng" })).status).toBe(200);
+    const done = await ordersAdmin.patch(`/api/orders/${enc(orderId)}/status`).send({ status: "Hoàn thành" });
+    expect(done.body.status).toBe("Hoàn thành");
+    expect(done.body.paymentStatus).toBe("Đã thanh toán");
   });
   it("admin hủy đơn thì hoàn kho và hoàn lượt mã", async () => {
-    const res = await customer.post("/api/orders").send({
+    const id = await pendingOrder(customer, {
       ...shipping,
       coupon: "KM10",
       items: [{ productId: "P01", size: "XL", colorName: "Be Kem Linen", quantity: 2 }],
     });
     const before = await stockOf(1, "XL", "Be Kem Linen");
     const [{ da_su_dung: used }] = await q("SELECT da_su_dung FROM ma_giam_gia WHERE ma_code='KM10'");
-    await ordersAdmin.patch(`/api/orders/${enc(res.body.order.id)}/status`).send({ status: "Đã hủy" });
+    await ordersAdmin.patch(`/api/orders/${enc(id)}/status`).send({ status: "Đã hủy" });
     expect(await stockOf(1, "XL", "Be Kem Linen")).toBe(before + 2);
     const [{ da_su_dung: usedAfter }] = await q("SELECT da_su_dung FROM ma_giam_gia WHERE ma_code='KM10'");
     expect(usedAfter).toBe(used - 1);
   });
-  it("xác nhận đã nhận tiền VietQR", async () => {
-    const res = await customer.post("/api/orders").send({
-      ...shipping,
-      paymentMethod: "vietqr",
-      items: [{ productId: "P03", size: "S", colorName: "Be Kem", quantity: 1 }],
-    });
-    expect(res.body.order.paymentStatus).toBe("Chờ thanh toán");
-    const paid = await ordersAdmin.patch(`/api/orders/${enc(res.body.order.id)}/payment`).send({});
-    expect(paid.body.paymentStatus).toBe("Đã thanh toán");
+  it("mọi phương thức (kể cả COD) thanh toán ngay khi đặt", async () => {
+    const [v] = await q(
+      `SELECT bt.ma_san_pham, bt.kich_co, bt.mau_sac FROM bien_the_san_pham bt JOIN san_pham sp ON sp.ma_san_pham = bt.ma_san_pham
+        WHERE sp.dang_kinh_doanh = 1 ORDER BY bt.so_luong_ton DESC LIMIT 1`
+    );
+    const items = [{ productId: `P${String(v.ma_san_pham).padStart(2, "0")}`, size: v.kich_co, colorName: v.mau_sac, quantity: 1 }];
+    for (const paymentMethod of ["vietqr", "card", "ewallet", "cod"]) {
+      const res = await customer.post("/api/orders").send({ ...shipping, paymentMethod, items });
+      expect(res.body.order.paymentStatus).toBe("Đã thanh toán");
+      expect(res.body.payToken).toBeUndefined();
+    }
   });
   it("lọc đơn theo trạng thái và phương thức", async () => {
     const res = await ordersAdmin.get("/api/orders?status=" + encodeURIComponent("Đã hủy"));
@@ -343,21 +366,21 @@ describe("tài khoản khách", () => {
     expect((await anon().get("/api/customers/me/orders")).status).toBe(401);
   });
   it("tự hủy đơn Chờ xác nhận, không hủy được đơn của người khác", async () => {
-    const mine = await customer.post("/api/orders").send({
+    const mine = await pendingOrder(customer, {
       ...shipping,
       items: [{ productId: "P03", size: "M", colorName: "Đen Nhung", quantity: 1 }],
     });
     const before = await stockOf(3, "M", "Đen Nhung");
-    const res = await customer.post(`/api/customers/me/orders/${encodeURIComponent(mine.body.order.id)}/cancel`);
+    const res = await customer.post(`/api/customers/me/orders/${encodeURIComponent(mine)}/cancel`);
     expect(res.body.order.status).toBe("Đã hủy");
     expect(await stockOf(3, "M", "Đen Nhung")).toBe(before + 1);
     const stranger = anon();
     expect((await stranger.post("/api/customers/register").send({ name: "Khách Khác", email: "khac@test.vn", phone: "0987000222", password: "matkhau1" })).status).toBe(201);
-    const other = await stranger.post("/api/orders").send({
+    const other = await pendingOrder(stranger, {
       ...shipping,
       items: [{ productId: "P03", size: "M", colorName: "Đen Nhung", quantity: 1 }],
     });
-    expect((await customer.post(`/api/customers/me/orders/${encodeURIComponent(other.body.order.id)}/cancel`)).status).toBe(404);
+    expect((await customer.post(`/api/customers/me/orders/${encodeURIComponent(other)}/cancel`)).status).toBe(404);
   });
   it("lưu số đo vào DB", async () => {
     const res = await customer.put("/api/customers/me/measurements").send({ height: "165", weight: "52", bust: "84", waist: "64", hip: "90" });
@@ -410,10 +433,39 @@ describe("quản lý sản phẩm", () => {
     const upd = await inventoryAdmin.patch(`/api/products/${res.body.id}`).send({ variants: [{ size: "S", color: "Đen", stock: 7 }] });
     expect(upd.body.variants.find((v: any) => v.size === "S").stock).toBe(7);
   });
+  it("tự tạo SKU theo danh mục, thêm danh mục và bộ sưu tập mới", async () => {
+    const { sku: _, ...noSku } = newProduct;
+    const a = await inventoryAdmin.post("/api/products").send({ ...noSku, category: "tui-xach" });
+    expect(a.status, JSON.stringify(a.body)).toBe(201);
+    expect(a.body.sku).toBe("TX-0001");
+    expect((await inventoryAdmin.post("/api/products").send({ ...noSku, category: "tui-xach" })).body.sku).toBe("TX-0002");
+
+    const cat = await inventoryAdmin.post("/api/categories").send({ name: "Giày Da Nam", group: "phu-kien" });
+    expect(cat.status).toBe(201);
+    expect(cat.body).toMatchObject({ label: "Giày Da Nam", group: "phu-kien" });
+    expect(cat.body.key).toMatch(/^dm-\d+$/);
+    expect((await inventoryAdmin.post("/api/categories").send({ name: "Giày Da Nam" })).status).toBe(409);
+    expect((await customer.post("/api/categories").send({ name: "X" })).status).toBe(401);
+
+    const col = await inventoryAdmin.post("/api/collections").send({ title: "Summer Breeze", season: "Xuân Hè 2026" });
+    expect(col.status).toBe(201);
+    expect(col.body.category).toMatch(/^bst-\d+$/);
+    expect((await inventoryAdmin.post("/api/collections").send({ title: "Summer Breeze" })).status).toBe(409);
+
+    const p = await inventoryAdmin
+      .post("/api/products")
+      .send({ ...noSku, category: cat.body.key, collectionTag: col.body.category });
+    expect(p.status, JSON.stringify(p.body)).toBe(201);
+    expect(p.body).toMatchObject({ sku: "GDN-0001", category: cat.body.key, filterGroup: "phu-kien", collectionTag: col.body.category });
+
+    const boot = (await request(app).get("/api/bootstrap")).body;
+    expect(boot.categories.some((c: any) => c.key === cat.body.key)).toBe(true);
+    expect(boot.collections.find((c: any) => c.category === col.body.category).designCount).toBe(1);
+  });
   it("xóa mềm sản phẩm đã có trong đơn, xóa hẳn sản phẩm chưa bán", async () => {
     const [{ ma_san_pham }] = await q("SELECT ma_san_pham FROM san_pham WHERE ma_sku='TEST-SKU-1'");
     const res = await inventoryAdmin.post("/api/products/delete").send({ ids: ["P01", `P${ma_san_pham}`] });
-    expect(res.body).toMatchObject({ deleted: 1, hidden: 1, hiddenIds: ["P01"] });
+    expect(res.body).toMatchObject({ deleted: 1, hidden: 1, hiddenIds: ["P01"], deletedIds: [`P${ma_san_pham}`] });
     const [p1] = await q("SELECT dang_kinh_doanh FROM san_pham WHERE ma_san_pham=1");
     expect(p1.dang_kinh_doanh).toBe(0);
     await inventoryAdmin.patch("/api/products/P01").send({ active: true });
@@ -428,6 +480,37 @@ describe("quản lý sản phẩm", () => {
     fs.unlinkSync(file);
     expect((await inventoryAdmin.post("/api/uploads").send({ dataUrl: "data:text/plain;base64,AAAA" })).status).toBe(400);
     expect((await anon().post("/api/uploads").send({ dataUrl: `data:image/png;base64,${png}` })).status).toBe(401);
+  });
+  it("thêm nhiều sản phẩm: lỗi một dòng thì không ghi dòng nào", async () => {
+    const base = { category: "kinh-mat", price: 300000, image: "/x.jpg", sizes: ["F"], colors: [{ name: "Đen", hex: "#000" }], stock: 5 };
+    const count = async () => (await q("SELECT COUNT(*) AS n FROM san_pham"))[0].n;
+    const before = await count();
+    const [{ ma_sku: existingSku }] = await q("SELECT ma_sku FROM san_pham WHERE ma_san_pham=1");
+
+    const bad = await inventoryAdmin.post("/api/products/bulk").send({
+      items: [
+        { ...base, name: "Kính A", sku: "BULK-1" },
+        { ...base, name: "", sku: "BULK-2" },
+        { ...base, name: "Kính C", sku: "BULK-1" },
+        { ...base, name: "Kính D", category: "khong-co" },
+        { ...base, name: "Kính E", sku: existingSku },
+      ],
+    });
+    expect(bad.status).toBe(400);
+    expect(bad.body.errors.map((e: any) => e.row)).toEqual([2, 3, 4, 5]);
+    expect(await count()).toBe(before);
+
+    const ok = await inventoryAdmin.post("/api/products/bulk").send({
+      items: [{ ...base, name: "Kính A", sku: "bulk-1" }, { ...base, name: "Kính B" }],
+    });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(201);
+    expect(ok.body.created).toBe(2);
+    expect(ok.body.items[0]).toMatchObject({ sku: "BULK-1", name: "Kính A", category: "kinh-mat" });
+    expect(ok.body.items[1].sku).toMatch(/-\d{4}$/);
+    expect(await count()).toBe(before + 2);
+
+    expect((await inventoryAdmin.post("/api/products/bulk").send({ items: [] })).status).toBe(400);
+    expect((await customer.post("/api/products/bulk").send({ items: [{ ...base, name: "X" }] })).status).toBe(401);
   });
 });
 
@@ -458,7 +541,7 @@ describe("mã giảm giá (quản trị)", () => {
     expect(off.body.active).toBe(false);
     const del = await ordersAdmin.delete(`/api/admin/coupons/${res.body.id}`);
     expect(del.body.softDeleted).toBe(true);
-    expect((await inventoryAdmin.get("/api/admin/coupons")).status).toBe(403);
+    expect((await stylistAdmin.get("/api/admin/coupons")).status).toBe(403);
   });
 });
 
@@ -533,22 +616,6 @@ describe("mã giảm theo số tiền", () => {
     expect(b.status, JSON.stringify(b.body)).toBe(201);
     expect(b.body.order.discount).toBe(950_000);
     expect(b.body.order.total).toBe(45_000);
-  });
-});
-
-describe("thanh toán mô phỏng", () => {
-  it("chỉ người có token của đơn mới thanh toán được, và chỉ một lần", async () => {
-    const items = [{ productId: "P03", size: "L", colorName: "Đen Nhung", quantity: 1 }];
-    const cod = await customer.post("/api/orders").send({ ...shipping, items });
-    expect(cod.body.payToken).toBeUndefined();
-    const { order, payToken } = (await customer.post("/api/orders").send({ ...shipping, paymentMethod: "ewallet", items })).body;
-    expect(payToken).toBeTruthy();
-    expect((await anon().post("/api/payments/simulate").send({ token: order.id, success: true })).status).toBe(400);
-    const fail = await anon().post("/api/payments/simulate").send({ token: payToken, success: false });
-    expect(fail.body).toMatchObject({ paid: false, order: { paymentStatus: "Chờ thanh toán" } });
-    const ok = await anon().post("/api/payments/simulate").send({ token: payToken, success: true });
-    expect(ok.body).toMatchObject({ paid: true, order: { paymentStatus: "Đã thanh toán" } });
-    expect((await anon().post("/api/payments/simulate").send({ token: payToken, success: true })).status).toBe(409);
   });
 });
 
@@ -628,5 +695,53 @@ describe("email quên mật khẩu", () => {
       process.env.SMTP_HOST = "";
       smtp.close();
     }
+  });
+});
+
+describe("yêu cầu cấp tài khoản quản trị", () => {
+  it("gửi yêu cầu, Super Admin duyệt thì tạo tài khoản đăng nhập được", async () => {
+    const body = { name: "Nhân Viên Mới", email: "nvmoi@kmfashion.vn", phone: "0901234567", roleKey: "orders", password: "YeuCau@2026" };
+    expect((await anon().post("/api/admin-requests").send({ ...body, phone: "" })).status).toBe(400);
+    expect((await anon().post("/api/admin-requests").send({ ...body, roleKey: "super_admin" })).status).toBe(400);
+    expect((await anon().post("/api/admin-requests").send(body)).status).toBe(201);
+    expect((await anon().post("/api/admin-requests").send(body)).status).toBe(409);
+
+    expect((await anon().get("/api/admin-requests")).status).toBe(401);
+    expect((await ordersAdmin.get("/api/admin-requests")).status).toBe(403);
+    const list = await superAdmin.get("/api/admin-requests");
+    const item = list.body.find((r: any) => r.email === body.email);
+    expect(item).toMatchObject({ name: body.name, roleKey: "orders" });
+
+    expect((await ordersAdmin.post(`/api/admin-requests/${item.id}/approve`)).status).toBe(403);
+    const ok = await superAdmin.post(`/api/admin-requests/${item.id}/approve`);
+    expect(ok.status, JSON.stringify(ok.body)).toBe(201);
+    expect(ok.body.admin).toMatchObject({ email: body.email, roleKey: "orders", active: true });
+    expect((await superAdmin.post(`/api/admin-requests/${item.id}/approve`)).status).toBe(404);
+
+    const [acc] = await q("SELECT mat_khau FROM tai_khoan_quan_tri WHERE email=?", [body.email]);
+    expect((await verifyPassword(acc.mat_khau, body.password)).ok).toBe(true);
+    const [row] = await q("SELECT trang_thai FROM yeu_cau_quan_tri WHERE ma_yeu_cau=?", [item.id]);
+    expect(row.trang_thai).toBe("da_duyet");
+  });
+
+  it("từ chối yêu cầu thì không tạo tài khoản", async () => {
+    const body = { name: "Bị Từ Chối", email: "tuchoi@kmfashion.vn", phone: "0901234568", roleKey: "stylist", password: "TuChoi@2026" };
+    expect((await anon().post("/api/admin-requests").send(body)).status).toBe(201);
+    const [req] = await q("SELECT ma_yeu_cau FROM yeu_cau_quan_tri WHERE email=?", [body.email]);
+    const res = await superAdmin.post(`/api/admin-requests/${req.ma_yeu_cau}/reject`).send({ reason: "Không thuộc nhân sự" });
+    expect(res.status).toBe(200);
+    expect(await q("SELECT 1 FROM tai_khoan_quan_tri WHERE email=?", [body.email])).toHaveLength(0);
+    const [row] = await q("SELECT trang_thai, ly_do_tu_choi FROM yeu_cau_quan_tri WHERE ma_yeu_cau=?", [req.ma_yeu_cau]);
+    expect(row).toMatchObject({ trang_thai: "tu_choi", ly_do_tu_choi: "Không thuộc nhân sự" });
+  });
+});
+
+describe("danh sách quản trị viên theo vai trò", () => {
+  it("chỉ Super Admin thấy toàn bộ nhân sự, vai trò khác chỉ thấy chính mình", async () => {
+    expect((await superAdmin.get("/api/admins")).body.length).toBeGreaterThan(1);
+    const own = await stylistAdmin.get("/api/admins");
+    expect(own.body.map((a: any) => a.email)).toEqual(["thaovy.stylist@kmfashion.vn"]);
+    const boot = await stylistAdmin.get("/api/bootstrap");
+    expect(boot.body.admins.map((a: any) => a.email)).toEqual(["thaovy.stylist@kmfashion.vn"]);
   });
 });

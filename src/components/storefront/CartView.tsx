@@ -3,7 +3,6 @@ import { useStore } from "../../context/StoreContext";
 import { formatVND } from "../../utils/format";
 import { Order, PaymentMethod } from "../../types";
 import { SafeImage } from "../common/SafeImage";
-import { api } from "../../api";
 
 const VIETQR_BANK = import.meta.env.VITE_VIETQR_BANK || "VCB";
 const VIETQR_ACCOUNT = import.meta.env.VITE_VIETQR_ACCOUNT || "0071001288999";
@@ -20,6 +19,7 @@ export const CartView: React.FC = () => {
     removeCartItem,
     clearCart,
     appliedCoupon,
+    couponAuto,
     couponLabel,
     couponDiscount,
     applyCouponCode,
@@ -35,13 +35,11 @@ export const CartView: React.FC = () => {
   } = useStore();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [couponInput, setCouponInput] = useState(appliedCoupon || "");
+  const [couponInput, setCouponInput] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("vietqr");
   const [activePopconfirmKey, setActivePopconfirmKey] = useState<string | null>(null);
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
-  const [payToken, setPayToken] = useState<string | undefined>();
-  const [payState, setPayState] = useState<"idle" | "sending" | "failed">("idle");
 
   // Step 2 Shipping form state
   const [fullName, setFullName] = useState(customer?.name || "");
@@ -108,24 +106,8 @@ export const CartView: React.FC = () => {
     });
     if (!result) return;
     setCompletedOrder(result.order);
-    setPayToken(result.payToken);
-    setPayState("idle");
     setStep(3);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const simulatePayment = async (success: boolean) => {
-    if (!payToken) return;
-    setPayState("sending");
-    try {
-      const { paid, order } = await api.simulatePayment(payToken, success);
-      setCompletedOrder(order);
-      setPayState(paid ? "idle" : "failed");
-      if (paid) setPayToken(undefined);
-    } catch (err) {
-      setPayState("idle");
-      showToast(err instanceof Error ? err.message : "Không thanh toán được.", "error");
-    }
   };
 
   const paymentLabels: Record<PaymentMethod, string> = {
@@ -230,7 +212,7 @@ export const CartView: React.FC = () => {
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-space-lg gap-space-xs">
               <div>
                 <span className="font-caption text-caption uppercase tracking-widest text-secondary block mb-1">
-                  Đơn hàng thiết kế may đo
+                  Đơn hàng
                 </span>
                 <h1 className="font-headline-lg text-headline-lg text-on-background font-normal tracking-tight">
                   Túi Đồ Tuyển Chọn
@@ -437,7 +419,7 @@ export const CartView: React.FC = () => {
                       Giỏ hàng trống
                     </h4>
                     <p className="font-body-sm text-body-sm text-on-surface-variant max-w-sm mb-space-md">
-                      Quý khách chưa thêm sản phẩm may đo nào vào túi hoặc phiên lưu trữ đã kết thúc.
+                      Quý khách chưa thêm sản phẩm nào vào túi hoặc phiên lưu trữ đã kết thúc.
                     </p>
                     <button
                       type="button"
@@ -472,39 +454,6 @@ export const CartView: React.FC = () => {
                   )}
                 </div>
 
-                {/* Tailoring Service Guarantee Banner */}
-                <div className="grid grid-cols-1 gap-space-md p-space-md rounded-lg bg-surface-container-lowest shadow-sm md:grid-cols-2 border border-outline-variant/20">
-                  <div className="flex items-center gap-space-sm">
-                    <div className="w-10 h-10 rounded bg-secondary-fixed/50 flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-secondary text-[22px]">
-                        dry_cleaning
-                      </span>
-                    </div>
-                    <div>
-                      <p className="font-label-md text-label-md font-semibold text-on-surface">
-                        Bảo quản lụa cao cấp
-                      </p>
-                      <p className="font-caption text-caption text-on-surface-variant">
-                        Tặng túi bọc lụa chống bụi atelier
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-space-sm">
-                    <div className="w-10 h-10 rounded bg-surface-container-high flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-outline text-[22px]">
-                        local_shipping
-                      </span>
-                    </div>
-                    <div>
-                      <p className="font-label-md text-label-md font-semibold text-on-surface">
-                        Vận chuyển hỏa tốc
-                      </p>
-                      <p className="font-caption text-caption text-on-surface-variant">
-                        Giao đóng hộp trang nhã 2-4h
-                      </p>
-                    </div>
-                  </div>
-                </div>
               </div>
 
               {/* Right Column: Order Summary Card (4/12) */}
@@ -517,9 +466,6 @@ export const CartView: React.FC = () => {
                       <h3 className="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">
                         Tóm Tắt Đơn Hàng
                       </h3>
-                      <p className="font-caption text-caption text-secondary uppercase tracking-widest mt-0.5">
-                        Atelier Checkout Summary
-                      </p>
                     </div>
                     <span className="material-symbols-outlined text-primary text-[24px]">
                       receipt_long
@@ -603,7 +549,9 @@ export const CartView: React.FC = () => {
                             sell
                           </span>
                           <span>
-                            Mã <strong>{appliedCoupon}</strong> áp dụng thành công (Giảm {couponLabel})
+                            {couponAuto ? "Đã tự áp dụng mã tốt nhất " : "Mã "}
+                            <strong>{appliedCoupon}</strong>
+                            {couponAuto ? ` (Giảm ${couponLabel})` : ` áp dụng thành công (Giảm ${couponLabel})`}
                           </span>
                         </div>
                         <button
@@ -642,16 +590,10 @@ export const CartView: React.FC = () => {
                         <span className="font-title-md text-title-md font-bold text-on-surface block">
                           Tổng thanh toán
                         </span>
-                        <span className="font-caption text-caption text-outline">
-                          Đã bao gồm VAT &amp; K&amp;M Fashion
-                        </span>
                       </div>
                       <div className="text-right">
                         <span className="text-[26px] leading-8 font-bold text-primary tabular-nums tracking-tight block">
                           {formatVND(grandTotal)}
-                        </span>
-                        <span className="font-caption text-caption text-secondary">
-                          Đã bao gồm VAT &amp; K&amp;M Fashion
                         </span>
                       </div>
                     </div>
@@ -703,22 +645,10 @@ export const CartView: React.FC = () => {
                     <div className="pt-space-xs space-y-2 text-center">
                       <div className="flex flex-wrap items-center justify-center gap-space-md text-on-surface-variant font-caption text-caption">
                         <span className="flex items-center gap-1">
-                          <span className="material-symbols-outlined text-primary text-[16px]">
-                            lock
-                          </span>
-                          Bảo mật 100% SSL
-                        </span>
-                        <span className="flex items-center gap-1">
                           <span className="material-symbols-outlined text-secondary text-[16px]">
                             published_with_changes
                           </span>
                           Miễn phí đổi trả 7 ngày
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <span className="material-symbols-outlined text-primary text-[16px]">
-                            verified
-                          </span>
-                          Chính hãng K&amp;M
                         </span>
                       </div>
                       <p className="font-caption text-caption text-outline leading-tight">
@@ -739,7 +669,7 @@ export const CartView: React.FC = () => {
                         Cần tư vấn hỗ trợ đặt hàng?
                       </p>
                       <p className="font-caption text-caption text-on-surface-variant">
-                        Hotline chuyên gia: 0908 123 456 (09h - 21h30)
+                        Hotline: 1900 6868 (08:30 - 22:00)
                       </p>
                     </div>
                   </div>
@@ -923,6 +853,10 @@ export const CartView: React.FC = () => {
                     <span>Tạm tính</span>
                     <span className="tabular-nums">{formatVND(cartSubtotal)}</span>
                   </div>
+                  <div className="flex justify-between text-on-surface-variant">
+                    <span>Phí vận chuyển</span>
+                    <span className="tabular-nums">{shippingFee === 0 ? "Miễn phí" : formatVND(shippingFee)}</span>
+                  </div>
                   {discountAmount > 0 && (
                     <div className="flex justify-between text-secondary">
                       <span>Giảm giá ({appliedCoupon})</span>
@@ -956,7 +890,7 @@ export const CartView: React.FC = () => {
 
             <div className="space-y-1.5">
               <span className="font-caption text-caption uppercase tracking-widest text-secondary font-bold">
-                K&amp;M Bespoke Atelier Receipt
+                Hóa đơn K&amp;M Fashion
               </span>
               <h1 className="font-headline-lg text-headline-lg text-primary font-normal">
                 Đặt Hàng Thành Công
@@ -964,7 +898,7 @@ export const CartView: React.FC = () => {
               <p className="font-body-md text-body-md text-on-surface-variant">
                 Cảm ơn quý khách <strong>{completedOrder.customerName}</strong>. Đơn hàng{" "}
                 <span className="font-mono font-bold text-primary">{completedOrder.id}</span> đã
-                được chuyển tới xưởng Atelier để kiểm tra và chuẩn bị đóng gói.
+                được chuyển tới cửa hàng để kiểm tra và chuẩn bị đóng gói.
               </p>
             </div>
 
@@ -984,7 +918,7 @@ export const CartView: React.FC = () => {
                     Số tài khoản: <strong className="font-mono">{VIETQR_ACCOUNT}</strong> ({VIETQR_NAME})
                   </p>
                   <p className="text-caption text-outline">
-                    Quét mã bằng app ngân hàng. Đơn được xác nhận sau khi shop nhận tiền.
+                    Bản thử nghiệm: đơn được ghi nhận đã thanh toán ngay, không có giao dịch thật.
                   </p>
                   <p className="text-on-surface-variant">
                     Nội dung:{" "}
@@ -996,39 +930,6 @@ export const CartView: React.FC = () => {
                       {formatVND(completedOrder.total)}
                     </strong>
                   </p>
-                </div>
-              </div>
-            )}
-
-            {payToken && (
-              <div className="p-4 rounded-xl bg-surface-container-low border border-dashed border-secondary text-left space-y-3">
-                <p className="font-semibold text-primary">Cổng thanh toán mô phỏng • {completedOrder.paymentLabel}</p>
-                <p className="text-body-sm text-on-surface-variant">
-                  Đây là bản thử nghiệm: không cần nhập thông tin thẻ và không có giao dịch thật. Chọn kết quả cho khoản{" "}
-                  <strong className="tabular-nums">{formatVND(completedOrder.total)}</strong>.
-                </p>
-                {payState === "failed" && (
-                  <p role="alert" className="text-body-sm text-error">
-                    Thanh toán không thành công. Đơn vẫn được giữ, quý khách có thể thử lại.
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={payState === "sending"}
-                    onClick={() => simulatePayment(true)}
-                    className="px-4 py-2 rounded bg-primary text-on-primary text-label-md font-semibold disabled:opacity-50"
-                  >
-                    Giả lập thành công
-                  </button>
-                  <button
-                    type="button"
-                    disabled={payState === "sending"}
-                    onClick={() => simulatePayment(false)}
-                    className="px-4 py-2 rounded border border-error text-error text-label-md font-semibold disabled:opacity-50"
-                  >
-                    Giả lập thất bại
-                  </button>
                 </div>
               </div>
             )}
